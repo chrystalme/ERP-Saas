@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+
+# ---- Build stage ----
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy solution/project files for dependency restore
+COPY src/ErpSaaSApi/ErpSaaSApi.csproj ./ErpSaaSApi/
+COPY src/ErpSaaSApplication/ErpSaaSApplication.csproj ./ErpSaaSApplication/
+COPY src/ErpSaaSPersistence/ErpSaaSPersistence.csproj ./ErpSaaSPersistence/
+COPY src/ErpSaaSDomain/ErpSaaSDomain.csproj ./ErpSaaSDomain/
+RUN dotnet restore ./ErpSaaSApi/ErpSaaSApi.csproj
+
+# Copy the rest of the source
+COPY src/ ./ 
+RUN dotnet publish ./ErpSaaSApi/ErpSaaSApi.csproj -c Release -o /app
+
+# ---- Runtime stage ----
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+COPY --from=build /app ./
+# Schema + seed SQL scripts needed at startup.
+# Program.cs resolves ContentRootPath/../../scripts -> /scripts inside the container.
+COPY scripts/ /scripts/
+
+ENV ASPNETCORE_URLS=http://+:5173
+EXPOSE 5173
+
+ENTRYPOINT ["dotnet", "ErpSaaSApi.dll"]

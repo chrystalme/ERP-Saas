@@ -1,0 +1,59 @@
+using ErpSaaSApplication.Procurement;
+using ErpSaaSApplication.Procurement.Dtos;
+using ErpSaaSDomain.Procurement;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ErpSaaSApi.Controllers;
+
+[ApiController]
+[Route("api/procurement")]
+[Authorize]
+public class ProcurementController : ControllerBase
+{
+    private readonly ProcurementService _procurement;
+    private readonly IHttpContextAccessor _ctx;
+
+    public ProcurementController(ProcurementService procurement, IHttpContextAccessor ctx)
+    {
+        _procurement = procurement;
+        _ctx = ctx;
+    }
+
+    private Guid TenantId => Guid.Parse(_ctx.HttpContext!.User.FindFirst("tenant_id")!.Value);
+
+    [HttpPost("suppliers")]
+    public async Task<IActionResult> CreateSupplier(CreateSupplierDto dto, CancellationToken ct)
+    {
+        var s = await _procurement.CreateSupplierAsync(TenantId, dto.Name, dto.ContactEmail, ct);
+        return CreatedAtAction(nameof(CreateSupplier), new { id = s.Id }, s);
+    }
+
+    [HttpPost("purchase-orders")]
+    public async Task<IActionResult> CreatePo(CreatePoDto dto, CancellationToken ct)
+    {
+        var po = await _procurement.CreatePoAsync(TenantId, dto.PoNumber, dto.SupplierId, dto.Lines, ct);
+        return CreatedAtAction(nameof(CreatePo), new { id = po.Id }, po);
+    }
+
+    [HttpPost("purchase-orders/{id:guid}/approve")]
+    public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
+    {
+        await _procurement.ApprovePoAsync(TenantId, id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("purchase-orders/{id:guid}/receive")]
+    public async Task<IActionResult> Receive(Guid id, [FromQuery] Guid warehouseId, CancellationToken ct)
+    {
+        await _procurement.ReceivePoAsync(TenantId, id, warehouseId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("purchase-orders")]
+    public async Task<IActionResult> ListByStatus([FromQuery] string status, CancellationToken ct)
+    {
+        var parsed = Enum.Parse<PoStatus>(status, true);
+        return Ok(await _procurement.ListByStatusAsync(TenantId, parsed, ct));
+    }
+}

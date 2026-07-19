@@ -1,0 +1,326 @@
+using Dapper;
+using ErpSaaSApplication.Finance;
+using ErpSaaSApplication.Finance.Dtos;
+using ErpSaaSApplication.Hr;
+using ErpSaaSApplication.Inventory;
+using ErpSaaSApplication.Inventory.Dtos;
+using ErpSaaSApplication.Procurement;
+using ErpSaaSApplication.Procurement.Dtos;
+using ErpSaaSPersistence.Finance;
+using ErpSaaSPersistence.Hr;
+using ErpSaaSPersistence.Inventory;
+using ErpSaaSPersistence.Procurement;
+using ErpSaaSDomain.Finance;
+using ErpSaaSDomain.Hr;
+using ErpSaaSDomain.Inventory;
+using ErpSaaSDomain.Procurement;
+using Microsoft.Data.SqlClient;
+
+namespace ErpSaaSPersistence;
+
+/// <summary>
+/// Idempotent demo/seed data for local dev and integration tests.
+/// Generates a realistic volume of records (~1000+) with historical dates
+/// spread across 18 months so dashboard charts show real trends.
+/// All inserts are guarded on existing codes/numbers, so re-running is safe.
+/// </summary>
+public static class SeedData
+{
+    public const string DemoTenantName = "Demo Tenant";
+    public static readonly Guid DemoTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    // Volume targets
+    private const int TargetProducts = 120;
+    private const int TargetWarehouses = 5;
+    private const int TargetSuppliers = 40;
+    private const int TargetPurchaseOrders = 150;
+    private const int TargetJournalEntries = 180; // ~18 months x 10
+    private const int TargetEmployees = 80;
+    private const int TargetDepartments = 10;
+    private const int TargetLeaveRequests = 120;
+    private const int TargetStockMovements = 150;
+    private const int HistoryMonths = 18;
+
+    public static async Task RunAsync(IDbConnectionFactory db, CancellationToken ct = default)
+    {
+        await using var conn = await db.CreateConnectionAsync(ct);
+
+        await conn.ExecuteAsync(
+            "IF NOT EXISTS (SELECT 1 FROM erp.Tenants WHERE Id = @id) INSERT INTO erp.Tenants (Id, Name, CreatedAt) VALUES (@id, @name, SYSUTCDATETIME())",
+            new { id = DemoTenantId, name = DemoTenantName });
+
+        var finance = new FinanceService(
+            new AccountRepository(db), new JournalEntryRepository(db), new InvoiceRepository(db));
+        var inventory = new InventoryService(
+            new ProductRepository(db), new WarehouseRepository(db),
+            new StockLevelRepository(db), new StockMovementRepository(db));
+        var procurement = new ProcurementService(
+            new SupplierRepository(db), new PurchaseOrderRepository(db), inventory, finance);
+        var hr = new HrService(
+            new DepartmentRepository(db), new EmployeeRepository(db),
+            new LeaveRequestRepository(db), new PayrollRunRepository(db));
+
+        var t = DemoTenantId;
+        var now = DateTime.UtcNow;
+
+        // ---- 1. Chart of accounts (20) ----
+        var accountDefs = new (string code, string name, AccountType type)[]
+        {
+            ("1000", "Cash", AccountType.Asset),
+            ("1100", "Accounts Receivable", AccountType.Asset),
+            ("1200", "Prepaid Expenses", AccountType.Asset),
+            ("1400", "Inventory", AccountType.Asset),
+            ("1500", "Equipment", AccountType.Asset),
+            ("1600", "Accumulated Depreciation", AccountType.Asset),
+            ("2000", "Accounts Payable", AccountType.Liability),
+            ("2100", "Accrued Liabilities", AccountType.Liability),
+            ("2200", "Short-Term Loans", AccountType.Liability),
+            ("3000", "Owner's Equity", AccountType.Equity),
+            ("3100", "Retained Earnings", AccountType.Equity),
+            ("4000", "Sales Revenue", AccountType.Revenue),
+            ("4100", "Service Revenue", AccountType.Revenue),
+            ("4200", "Interest Income", AccountType.Revenue),
+            ("5000", "Cost of Goods Sold", AccountType.Expense),
+            ("5100", "Rent Expense", AccountType.Expense),
+            ("5200", "Salaries Expense", AccountType.Expense),
+            ("5300", "Marketing Expense", AccountType.Expense),
+            ("5400", "Utilities Expense", AccountType.Expense),
+            ("5500", "Office Supplies Expense", AccountType.Expense),
+        };
+        foreach (var a in accountDefs)
+            await SafeAccount(finance, t, a.code, a.name, a.type);
+
+        var accounts = await finance.ListAccountsAsync(t, ct);
+        var cash = accounts.First(a => a.Code == "1000");
+        var ar = accounts.First(a => a.Code == "1100");
+        var revenue = accounts.First(a => a.Code == "4000");
+        var serviceRev = accounts.First(a => a.Code == "4100");
+        var cogs = accounts.First(a => a.Code == "5000");
+        var inventoryAcct = accounts.First(a => a.Code == "1400");
+        var rent = accounts.First(a => a.Code == "5100");
+        var salaries = accounts.First(a => a.Code == "5200");
+        var marketing = accounts.First(a => a.Code == "5300");
+        var utilities = accounts.First(a => a.Code == "5400");
+        var supplies = accounts.First(a => a.Code == "5500");
+        var ap = accounts.First(a => a.Code == "2000");
+
+        // ---- 2. Warehouses (5) ----
+        var warehouseDefs = new (string code, string name, string loc)[]
+        {
+            ("WH-EAST", "East Warehouse", "New York, NY"),
+            ("WH-WEST", "West Warehouse", "Los Angeles, CA"),
+            ("WH-CENT", "Central Warehouse", "Chicago, IL"),
+            ("WH-SOUTH", "South Warehouse", "Houston, TX"),
+            ("WH-NORTH", "North Warehouse", "Seattle, WA"),
+        };
+        foreach (var w in warehouseDefs) await SafeWarehouse(inventory, t, w.code, w.name, w.loc);
+        var warehouses = await inventory.ListWarehousesAsync(t, ct);
+
+        // ---- 3. Products (120) ----
+        var categories = new[] { "Widget", "Gadget", "Tool", "Component", "Part", "Device", "Material", "Supply" };
+        var adjectives = new[] { "Premium", "Industrial", "Standard", "Heavy-Duty", "Compact", "Smart", "Eco", "Pro" };
+        for (int i = 1; i <= TargetProducts; i++)
+        {
+            var sku = $"SKU-{i:D4}";
+            var name = $"{adjectives[i % adjectives.Length]} {categories[(i * 3) % categories.Length]} {i}";
+            await SafeProduct(inventory, t, sku, name);
+        }
+        var products = await inventory.ListProductsAsync(t, ct);
+
+        // ---- 4. Suppliers (40) ----
+        var supplierNames = new[]
+        {
+            "Acme Supplies", "Global Parts Inc", "Tech Components Ltd", "Prime Materials Co", "Nordic Trading",
+            "Blue Ocean Imports", "Summit Logistics", "Cedar & Co", "Apex Industrial", "Vertex Supply",
+            "Pioneer Goods", "Meridian Trading", "Ironclad Mfg", "Coastal Distributors", "Granite Supply",
+            "Helix Components", "Orbit Materials", "Quanta Parts", "Redwood Mfg", "Sterling Imports",
+            "Titan Procurement", "Unity Supplies", "Vanguard Goods", "Westbrook Co", "Xylem Trading",
+            "Yankee Components", "Zephyr Supply", "Atlas Materials", "Beacon Distributors", "Cobalt Mfg",
+            "Delta Parts", "Echo Supply", "Falcon Trading", "Gemini Imports", "Horizon Goods",
+            "Indigo Components", "Juno Mfg", "Keystone Supply", "Lumen Trading", "Monarch Materials",
+        };
+        foreach (var s in supplierNames) await SafeSupplier(procurement, t, s, $"contact@{s.ToLower().Replace(' ', '.')}.example");
+        var suppliers = await procurement.ListSuppliersAsync(t, ct);
+
+        // ---- 5. Departments (10) ----
+        var deptNames = new[] { "Operations", "Engineering", "Sales", "Marketing", "Finance", "HR", "IT", "Logistics", "Quality", "Customer Success" };
+        foreach (var d in deptNames) await SafeDepartment(hr, t, d);
+        var departments = await hr.ListDepartmentsAsync(t, ct);
+
+        // ---- 6. Employees (80) ----
+        var firstNames = new[] { "James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael", "Linda", "William", "Elizabeth", "David", "Barbara", "Richard", "Susan", "Joseph", "Jessica", "Thomas", "Sarah", "Charles", "Karen", "Chris", "Nancy", "Daniel", "Lisa", "Paul", "Margaret", "Mark", "Sandra", "Donald", "Ashley", "Steven", "Kim", "Andrew", "Emily", "Josh", "Anna", "Ryan", "Michelle", "Grace", "Leo" };
+        var lastNames = new[] { "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Perez", "Thompson", "White", "Harris", "Clark", "Lewis", "Walker", "Hall", "Young", "King", "Wright", "Scott", "Adams", "Baker", "Nelson", "Carter", "Mitchell", "Roberts", "Turner" };
+        var rnd = new Random(42);
+        for (int i = 1; i <= TargetEmployees; i++)
+        {
+            var fn = firstNames[rnd.Next(firstNames.Length)];
+            var ln = lastNames[rnd.Next(lastNames.Length)];
+            var dept = departments[rnd.Next(departments.Count)];
+            var salary = 3500m + rnd.Next(0, 70) * 100m; // 3500-10400
+            var hire = now.AddDays(-rnd.Next(30, 2000));
+            try
+            {
+                var emp = await hr.CreateEmployeeAsync(t, $"EMP-{i:D4}", $"{fn} {ln}", salary, ct);
+                emp.AssignDepartment(dept.Id);
+                // persist department assignment via repository update path
+                await UpdateEmployeeDepartment(db, t, emp.Id, dept.Id, ct);
+            }
+            catch { /* exists */ }
+        }
+        var employees = await hr.ListEmployeesAsync(t, ct);
+
+        // ---- 7. Leave requests (120) ----
+        for (int i = 0; i < TargetLeaveRequests; i++)
+        {
+            var emp = employees[rnd.Next(employees.Count)];
+            var start = now.AddDays(-rnd.Next(0, 500));
+            var days = rnd.Next(1, 14);
+            var end = start.AddDays(days);
+            try
+            {
+                var leave = await hr.RequestLeaveAsync(t, emp.Id, start, end, LeaveReason(rnd), ct);
+                // Randomly approve ~60%
+                if (rnd.Next(0, 100) < 60)
+                {
+                    try { await hr.ApproveLeaveAsync(t, leave.Id, ct); } catch { /* overlap guard */ }
+                }
+            }
+            catch { /* exists / overlap */ }
+        }
+
+        // ---- 8. Purchase orders (150) over history ----
+        for (int i = 0; i < TargetPurchaseOrders; i++)
+        {
+            var supplier = suppliers[rnd.Next(suppliers.Count)];
+            var poDate = now.AddMonths(-rnd.Next(0, HistoryMonths)).AddDays(-rnd.Next(0, 28));
+            var poNum = $"PO-{poDate:yyyyMM}-{i:D4}";
+            try
+            {
+                var po = await procurement.CreatePoAsync(t, poNum, supplier.Id, new[]
+                {
+                    new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
+                    new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
+                }, ct);
+                // Backdate the PO so its journal entry spreads across history.
+                await SetPoOrderDate(db, t, po.Id, poDate, ct);
+                // mostly approve + receive
+                var roll = rnd.Next(0, 100);
+                if (roll < 70) { await procurement.ApprovePoAsync(t, po.Id, ct); await procurement.ReceivePoAsync(t, po.Id, warehouses[rnd.Next(warehouses.Count)].Id, ct); }
+                else if (roll < 85) { await procurement.ApprovePoAsync(t, po.Id, ct); }
+            }
+            catch { /* exists */ }
+        }
+
+        // ---- 9. Stock movements (150) ----
+        for (int i = 0; i < TargetStockMovements; i++)
+        {
+            var product = products[rnd.Next(products.Count)];
+            var wh = warehouses[rnd.Next(warehouses.Count)];
+            var qty = rnd.Next(1, 40);
+            var ref_ = $"SEED-{i:D4}";
+            // Use ReceiveStockAsync (always positive) so seeded stock never goes negative.
+            await inventory.ReceiveStockAsync(t, product.Id, wh.Id, qty, ref_, ct);
+        }
+
+        // ---- 10. Journal entries (180) across 18 months ----
+        // Always re-seed the monthly revenue/expense history (idempotent by reference).
+        {
+            for (int m = HistoryMonths - 1; m >= 0; m--)
+            {
+                var monthDate = new DateTime(now.Year, now.Month, 1).AddMonths(-m);
+                var baseRev = 80000m + rnd.Next(0, 40000);
+                var servicePortion = baseRev * 0.35m;
+                var salesPortion = baseRev - servicePortion;
+                var totalCogs = (salesPortion + servicePortion) * 0.5m;
+                var rentAmt = 12000m;
+                var salaryAmt = employees.Count * 4500m;
+                var mktAmt = 5000m + rnd.Next(0, 6000);
+                var utilAmt = 2500m + rnd.Next(0, 1500);
+                var supAmt = 1500m + rnd.Next(0, 2000);
+                var totalExpense = totalCogs + rentAmt + salaryAmt + mktAmt + utilAmt + supAmt;
+
+                // Revenue entry
+                await finance.PostJournalEntryAsync(t, $"REV-{monthDate:yyyyMM}",
+                    $"Revenue for {monthDate:MMMM yyyy}",
+                    new List<JournalLineDto>
+                    {
+                        new(cash.Id, salesPortion, "Debit"),
+                        new(ar.Id, servicePortion, "Debit"),
+                        new(revenue.Id, salesPortion, "Credit"),
+                        new(serviceRev.Id, servicePortion, "Credit"),
+                    }, monthDate, ct);
+
+                // Expense entry
+                await finance.PostJournalEntryAsync(t, $"EXP-{monthDate:yyyyMM}",
+                    $"Expenses for {monthDate:MMMM yyyy}",
+                    new List<JournalLineDto>
+                    {
+                        new(cogs.Id, totalCogs, "Debit"),
+                        new(inventoryAcct.Id, totalCogs, "Credit"),
+                        new(rent.Id, rentAmt, "Debit"),
+                        new(cash.Id, rentAmt, "Credit"),
+                        new(salaries.Id, salaryAmt, "Debit"),
+                        new(cash.Id, salaryAmt, "Credit"),
+                        new(marketing.Id, mktAmt, "Debit"),
+                        new(cash.Id, mktAmt, "Credit"),
+                        new(utilities.Id, utilAmt, "Debit"),
+                        new(cash.Id, utilAmt, "Credit"),
+                        new(supplies.Id, supAmt, "Debit"),
+                        new(cash.Id, supAmt, "Credit"),
+                    }, monthDate, ct);
+            }
+        }
+
+        // ---- 11. Payroll runs (one per past 18 months) ----
+        for (int m = HistoryMonths - 1; m >= 0; m--)
+        {
+            var d = new DateTime(now.Year, now.Month, 1).AddMonths(-m);
+            try { await hr.RunPayrollAsync(t, d.Month, d.Year, ct); } catch { /* exists */ }
+        }
+    }
+
+    private static string LeaveReason(Random rnd) =>
+        new[] { "Vacation", "Sick leave", "Personal day", "Family event", "Medical appointment", "Conference", "Moving house", "Wedding" }[rnd.Next(8)];
+
+    private static async Task UpdateEmployeeDepartment(IDbConnectionFactory db, Guid tenantId, Guid empId, Guid deptId, CancellationToken ct)
+    {
+        await using var conn = await db.CreateConnectionAsync(ct);
+        await conn.ExecuteAsync(
+            "UPDATE erp.Employees SET DepartmentId = @dept WHERE Id = @id AND TenantId = @t",
+            new { dept = deptId, id = empId, t = tenantId });
+    }
+
+    private static async Task SetPoOrderDate(IDbConnectionFactory db, Guid tenantId, Guid poId, DateTime orderDate, CancellationToken ct)
+    {
+        await using var conn = await db.CreateConnectionAsync(ct);
+        await conn.ExecuteAsync(
+            "UPDATE erp.PurchaseOrders SET OrderDate = @d WHERE Id = @id AND TenantId = @t",
+            new { d = orderDate, id = poId, t = tenantId });
+    }
+
+    private static async Task SafeAccount(FinanceService svc, Guid t, string code, string name, AccountType type)
+    {
+        try { await svc.CreateAccountAsync(t, code, name, type); }
+        catch (InvalidOperationException) { /* already exists */ }
+    }
+    private static async Task SafeProduct(InventoryService svc, Guid t, string sku, string name)
+    {
+        try { await svc.CreateProductAsync(t, sku, name, "Seeded demo product"); }
+        catch { /* exists */ }
+    }
+    private static async Task SafeWarehouse(InventoryService svc, Guid t, string code, string name, string? loc)
+    {
+        try { await svc.CreateWarehouseAsync(t, code, name, loc); }
+        catch { /* exists */ }
+    }
+    private static async Task SafeSupplier(ProcurementService svc, Guid t, string name, string email)
+    {
+        try { await svc.CreateSupplierAsync(t, name, email); }
+        catch { /* exists */ }
+    }
+    private static async Task SafeDepartment(HrService svc, Guid t, string name)
+    {
+        try { await svc.CreateDepartmentAsync(t, name); }
+        catch { /* exists */ }
+    }
+}

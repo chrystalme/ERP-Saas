@@ -1,0 +1,11 @@
+Enterprise Resource Planning Saas solution
+
+- Finance
+- Procurement
+- Inventory management
+- Human Resource business function (Secondary)
+
+No Ai slurs
+OOP standards
+Testing
+Full functionality

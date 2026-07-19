@@ -1,0 +1,40 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      # Use the standalone SQL Server container (erp-saas-sql) which is on the
+      # erp-sql-net network and listens on 1433. Reachable by container name.
+      ERP_SAAS_CONNSTR: "Server=erp-saas-sql,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ASPNETCORE_URLS: "http://0.0.0.0:5173"
+    ports:
+      - "5174:5173"
+    networks:
+      - erp-sql-net
+      - erp-saas-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      # The Next.js server proxies /api -> the API container on the compose network.
+      API_PROXY_TARGET: "http://api:5173"
+      RECREATE_TOKEN: "v7"
+    ports:
+      - "3100:3000"
+    depends_on:
+      - api
+    networks:
+      - erp-saas-net
+    restart: unless-stopped
+
+networks:
+  erp-saas-net:
+    driver: bridge
+  erp-sql-net:
+    external: true
+    name: erp-sql-net

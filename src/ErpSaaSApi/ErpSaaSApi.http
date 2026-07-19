@@ -1,0 +1,6 @@
+@ErpSaaSApi_HostAddress = http://localhost:5090
+
+GET {{ErpSaaSApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

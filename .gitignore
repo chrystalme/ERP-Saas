@@ -1,0 +1,30 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node / frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo
+*.tsbuildinfo
+npm-debug.log*
+
+# Secrets / local config
+*.env
+appsettings.Local.json
+secrets/
+
+# IDE
+.idea/
+*.swp
+.DS_Store
+
+# Test results
+TestResults/
+*.trx
+
+# Plans
+.hermes/plans/
