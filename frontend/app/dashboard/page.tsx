@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import { api } from "@/lib/api";
 import {
   AreaChart,
@@ -99,7 +100,7 @@ export default function DashboardPage() {
     fetchSummary();
   }, []);
 
-  if (loading) return <div className="container"><div className="loading-state">Loading dashboard…</div></div>;
+  if (loading) return <LoadingSpinner label="Loading dashboard…" />;
   if (error) return (
     <div className="container">
       <div className="error-card">

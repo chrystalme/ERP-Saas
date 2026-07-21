@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import DevFillButton, { SAMPLE_REGISTER } from "@/components/DevFill";
 
 type Form = {
   email: string;
@@ -54,6 +55,8 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverErr, setServerErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const router = useRouter();
   const { setAuth } = useAuth();
 
@@ -121,8 +124,46 @@ export default function RegisterPage() {
             <h2>Account</h2>
             <div className="auth-grid">
               {field("email", "Email", "email", { placeholder: "you@company.com" })}
-              {field("password", "Password", "password", { placeholder: "Min. 8 characters" })}
-              {field("confirm", "Confirm password", "password")}
+              <div className="field">
+                <label>Password<span className="req">*</span></label>
+                <div className="pw-wrap">
+                  <input
+                    type={showPw ? "text" : "password"}
+                    placeholder="Min. 8 characters"
+                    value={f.password}
+                    onChange={(e) => set("password", e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="pw-toggle"
+                    onClick={() => setShowPw((s) => !s)}
+                    aria-label={showPw ? "Hide password" : "Show password"}
+                  >
+                    {showPw ? "🙈" : "👁"}
+                  </button>
+                </div>
+                {errors.password && <div className="err">{errors.password}</div>}
+              </div>
+              <div className="field">
+                <label>Confirm password<span className="req">*</span></label>
+                <div className="pw-wrap">
+                  <input
+                    type={showConfirm ? "text" : "password"}
+                    placeholder="Re-enter password"
+                    value={f.confirm}
+                    onChange={(e) => set("confirm", e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="pw-toggle"
+                    onClick={() => setShowConfirm((s) => !s)}
+                    aria-label={showConfirm ? "Hide password" : "Show password"}
+                  >
+                    {showConfirm ? "🙈" : "👁"}
+                  </button>
+                </div>
+                {errors.confirm && <div className="err">{errors.confirm}</div>}
+              </div>
             </div>
           </div>
 
@@ -184,8 +225,15 @@ export default function RegisterPage() {
           </div>
 
           <button type="submit" disabled={loading}>
+            {loading && <span className="btn-spinner" aria-hidden />}
             {loading ? "Creating account…" : "Create account"}
           </button>
+          {/* DEV-ONLY AUTO-FILL — remove before production */}
+          <DevFillButton onFill={() => {
+            (Object.keys(SAMPLE_REGISTER) as (keyof typeof SAMPLE_REGISTER)[]).forEach((k) =>
+              set(k as keyof Form, SAMPLE_REGISTER[k] as string | boolean)
+            );
+          }} />
         </form>
 
         <p className="auth-foot">Already registered? <a href="/login">Sign in</a></p>

@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import DevFillButton, { SAMPLE_LOGIN } from "@/components/DevFill";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -48,17 +50,30 @@ export default function LoginPage() {
           </div>
           <div className="field">
             <label>Password<span className="req">*</span></label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="pw-wrap">
+              <input
+                type={showPw ? "text" : "password"}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="pw-toggle"
+                onClick={() => setShowPw((s) => !s)}
+                aria-label={showPw ? "Hide password" : "Show password"}
+              >
+                {showPw ? "🙈" : "👁"}
+              </button>
+            </div>
           </div>
           <button type="submit" disabled={loading || !email || !password}>
+            {loading && <span className="btn-spinner" aria-hidden />}
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        {/* DEV-ONLY AUTO-FILL — remove before production */}
+        <DevFillButton onFill={() => { setEmail(SAMPLE_LOGIN.email); setPassword(SAMPLE_LOGIN.password); }} />
         <p className="auth-foot">New here? <a href="/register">Create an account</a></p>
       </div>
     </div>

@@ -149,6 +149,40 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
 }
 .auth-card button[type="submit"]:hover { background: #1d4ed8; }
 .auth-card button[type="submit"]:disabled { background: #9db8f0; cursor: not-allowed; }
+.btn-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  box-sizing: border-box;
+}
+/* password show/hide */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 42px; }
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0;
+}
+.pw-toggle:hover { color: #2563eb; background: transparent; }
+.pw-toggle:focus { outline: none; box-shadow: none; }
 .auth-foot {
   text-align: center;
   font-size: 14px;
@@ -167,4 +201,21 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
 }
 .auth-brand .dot {
   width: 10px; height: 10px; border-radius: 3px; background: #2563eb;
+}
+
+/* ===== Loading spinner (centered, animated) ===== */
+.spinner {
+  display: inline-block;
+  border-style: solid;
+  border-color: #c7d2fe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  box-sizing: border-box;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s; }
 }
