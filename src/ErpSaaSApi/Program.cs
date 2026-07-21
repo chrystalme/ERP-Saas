@@ -8,6 +8,7 @@ using ErpSaaSApplication.Inventory;
 using ErpSaaSApplication.Procurement;
 using ErpSaaSPersistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -37,7 +38,12 @@ builder.Services.AddCors(options =>
 });
 
 // Persistence (Dapper) + application services
-var connString = builder.Configuration.GetConnectionString("SqlServer")!;
+var connString = builder.Configuration.GetConnectionString("SqlServer")
+    ?? Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR");
+if (string.IsNullOrWhiteSpace(connString))
+{
+    throw new InvalidOperationException("A SQL Server connection string is required. Set ConnectionStrings__SqlServer or ERP_SAAS_CONNSTR.");
+}
 builder.Services.AddPersistence(connString);
 builder.Services.AddScoped<FinanceService>();
 builder.Services.AddScoped<InventoryService>();
@@ -68,6 +74,40 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// Health endpoint used by Docker healthchecks.
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
+
+// Readiness endpoint: verifies DB connectivity and that schema/seed are reachable.
+app.MapGet("/ready", async (IDbConnectionFactory dbFactory, CancellationToken ct) =>
+{
+    try
+    {
+        await using var conn = await dbFactory.CreateConnectionAsync(ct);
+        var result = await conn.QueryFirstOrDefaultAsync<int>("SELECT 1");
+        return Results.Ok(new { ready = true });
+    }
+    catch (OperationCanceledException)
+    {
+        return Results.StatusCode(503);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Readiness probe failed.");
+        return Results.StatusCode(503);
+    }
+});
+
+// Ensure the database exists before applying schema/seed — respect shutdown token.
+var shutdownToken = app.Lifetime.ApplicationStopping;
+try
+{
+    await EnsureDatabaseExistsAsync(connString, shutdownToken);
+}
+catch (OperationCanceledException)
+{
+    app.Logger.LogWarning("Database creation canceled due to shutdown.");
+}
 
 app.UseRouting();
 
@@ -129,7 +169,7 @@ if (!useInMemory)
             {
                 var sql = await System.IO.File.ReadAllTextAsync(
                     Path.Combine(app.Environment.ContentRootPath, "..", "..", "scripts", "0001_schema.sql"));
-                await DbSchemaApplier.ApplyAsync(db, sql);
+                await DbSchemaApplier.ApplyAsync(db, sql, shutdownToken);
                 await SeedData.RunAsync(db);
                 app.Logger.LogInformation("Database schema and seed data applied.");
                 seeded = true;
@@ -137,7 +177,10 @@ if (!useInMemory)
             catch (Exception ex)
             {
                 app.Logger.LogWarning(ex, "Schema/seed attempt {Attempt} failed — retrying in 3s (ensure SQL Server is reachable).", attempt);
-                if (attempt < 10) await Task.Delay(3000);
+                if (attempt < 10)
+                {
+                    try { await Task.Delay(3000, shutdownToken); } catch (OperationCanceledException) { break; }
+                }
             }
         }
         if (!seeded)
@@ -151,12 +194,60 @@ else
 
 app.Run();
 
+static async Task EnsureDatabaseExistsAsync(string connectionString, CancellationToken ct = default)
+{
+    var initialBuilder = new SqlConnectionStringBuilder(connectionString)
+    {
+        ConnectTimeout = 5,
+        Pooling = false
+    };
+    var database = initialBuilder.InitialCatalog;
+    if (string.IsNullOrWhiteSpace(database) || string.Equals(database, "master", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    initialBuilder.InitialCatalog = "master";
+    const int maxAttempts = 30;
+    const int retryDelaySeconds = 5;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(initialBuilder.ConnectionString);
+            await connection.OpenAsync(ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $@"IF DB_ID(N'{database}') IS NULL
+BEGIN
+    CREATE DATABASE [{database}];
+END";
+            await command.ExecuteNonQueryAsync();
+            Console.WriteLine($"Connected to SQL Server and ensured database '{database}' exists.");
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (attempt == maxAttempts)
+            {
+                Console.WriteLine($"Failed to connect to SQL Server to create database '{database}' after {maxAttempts} attempts.");
+                throw new InvalidOperationException(
+                    $"Unable to create or connect to SQL Server database '{database}' after {maxAttempts} attempts.",
+                    ex);
+            }
+
+            Console.WriteLine($"Waiting for SQL Server before creating database '{database}' (attempt {attempt}/{maxAttempts}): {ex.Message}");
+            try { await Task.Delay(TimeSpan.FromSeconds(retryDelaySeconds), ct); } catch (OperationCanceledException) { throw; }
+        }
+    }
+}
+
 // Small helper to run the idempotent schema script (which uses GO batches).
 internal static class DbSchemaApplier
 {
-    public static async Task ApplyAsync(IDbConnectionFactory db, string script)
+    public static async Task ApplyAsync(IDbConnectionFactory db, string script, CancellationToken ct = default)
     {
-        await using var conn = await db.CreateConnectionAsync();
+        await using var conn = await db.CreateConnectionAsync(ct);
         // Split on GO (case-insensitive) so multi-statement batches run correctly.
         var batches = script.Split(new[] { "\r\nGO\r\n", "\nGO\n", "\rGO\r" },
             StringSplitOptions.RemoveEmptyEntries);

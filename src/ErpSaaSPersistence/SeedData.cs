@@ -6,6 +6,7 @@ using ErpSaaSApplication.Inventory;
 using ErpSaaSApplication.Inventory.Dtos;
 using ErpSaaSApplication.Procurement;
 using ErpSaaSApplication.Procurement.Dtos;
+using ErpSaaSPersistence.Auth;
 using ErpSaaSPersistence.Finance;
 using ErpSaaSPersistence.Hr;
 using ErpSaaSPersistence.Inventory;
@@ -15,6 +16,7 @@ using ErpSaaSDomain.Hr;
 using ErpSaaSDomain.Inventory;
 using ErpSaaSDomain.Procurement;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace ErpSaaSPersistence;
 
@@ -48,6 +50,9 @@ public static class SeedData
         await conn.ExecuteAsync(
             "IF NOT EXISTS (SELECT 1 FROM erp.Tenants WHERE Id = @id) INSERT INTO erp.Tenants (Id, Name, CreatedAt) VALUES (@id, @name, SYSUTCDATETIME())",
             new { id = DemoTenantId, name = DemoTenantName });
+
+        // Seed admin user for demo tenant (matches DevFill SAMPLE_LOGIN)
+        await SeedDemoAdminUser(conn, ct);
 
         var finance = new FinanceService(
             new AccountRepository(db), new JournalEntryRepository(db), new InvoiceRepository(db));
@@ -322,5 +327,23 @@ public static class SeedData
     {
         try { await svc.CreateDepartmentAsync(t, name); }
         catch { /* exists */ }
+    }
+
+    private static async Task SeedDemoAdminUser(IDbConnection db, CancellationToken ct)
+    {
+        // Matches DevFill.SAMPLE_LOGIN: admin@erp.test / Admin123!
+        const string adminEmail = "admin@erp.test";
+        const string adminPassword = "Admin123!";
+
+        var exists = await db.ExecuteScalarAsync<int>(
+            "SELECT COUNT(1) FROM erp.Users WHERE TenantId = @t AND Username = @u",
+            new { t = DemoTenantId, u = adminEmail });
+        if (exists > 0) return;
+
+        var hash = AuthPasswords.Hash(adminPassword);
+        var userId = Guid.NewGuid();
+        await db.ExecuteAsync(
+            "INSERT INTO erp.Users (Id, TenantId, Username, PasswordHash, Role, CreatedAt) VALUES (@id, @t, @u, @h, 'admin', SYSUTCDATETIME())",
+            new { id = userId, t = DemoTenantId, u = adminEmail, h = hash });
     }
 }
