@@ -73,7 +73,7 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get("/api/dashboard/summary");
+      const res = await api.get("/dashboard/summary");
       setKpis(res.data.kpis);
       setMonthlySeries(res.data.monthlySeries);
       setExpenseBreakdown(res.data.expenseBreakdown);
