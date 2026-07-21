@@ -82,4 +82,7 @@ public class FinanceService
         invoice.MarkPaid();
         await _invoices.UpdateAsync(invoice, ct);
     }
+
+    public async Task<IReadOnlyList<Invoice>> ListInvoicesAsync(Guid tenantId, CancellationToken ct = default)
+        => await _invoices.GetAllAsync(tenantId, ct);
 }

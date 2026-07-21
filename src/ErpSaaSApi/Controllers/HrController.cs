@@ -28,12 +28,20 @@ public class HrController : ControllerBase
         return CreatedAtAction(nameof(CreateDepartment), new { id = d.Id }, d);
     }
 
+    [HttpGet("departments")]
+    public async Task<IActionResult> ListDepartments(CancellationToken ct)
+        => Ok(await _hr.ListDepartmentsAsync(TenantId, ct));
+
     [HttpPost("employees")]
     public async Task<IActionResult> CreateEmployee(CreateEmployeeDto dto, CancellationToken ct)
     {
         var e = await _hr.CreateEmployeeAsync(TenantId, dto.EmployeeNumber, dto.FullName, dto.MonthlySalary, ct);
         return CreatedAtAction(nameof(CreateEmployee), new { id = e.Id }, e);
     }
+
+    [HttpGet("employees")]
+    public async Task<IActionResult> ListEmployees(CancellationToken ct)
+        => Ok(await _hr.ListEmployeesAsync(TenantId, ct));
 
     [HttpPost("leave-requests")]
     public async Task<IActionResult> RequestLeave(CreateLeaveDto dto, CancellationToken ct)

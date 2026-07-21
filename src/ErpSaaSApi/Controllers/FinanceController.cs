@@ -37,19 +37,27 @@ public class FinanceController : ControllerBase
     public async Task<IActionResult> PostJournal(CreateJournalEntryDto dto, CancellationToken ct)
     {
         var entry = await _finance.PostJournalEntryAsync(TenantId, dto.Reference, dto.Description, dto.Lines, null, ct);
-        return CreatedAtAction(nameof(ListPosted), new { id = entry.Id }, entry);
+        return CreatedAtAction(nameof(ListPostedEntries), new { id = entry.Id }, entry);
     }
 
+    [HttpGet("journal-entries")]
+    public async Task<IActionResult> ListAllEntries(CancellationToken ct)
+        => Ok(await _finance.ListPostedEntriesAsync(TenantId, ct));
+
     [HttpGet("journal-entries/posted")]
-    public async Task<IActionResult> ListPosted(CancellationToken ct)
+    public async Task<IActionResult> ListPostedEntries(CancellationToken ct)
         => Ok(await _finance.ListPostedEntriesAsync(TenantId, ct));
 
     [HttpPost("invoices")]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceDto dto, CancellationToken ct)
     {
         var inv = await _finance.CreateInvoiceAsync(TenantId, dto.InvoiceNumber, dto.Amount, dto.PartyId, ct);
-        return CreatedAtAction(nameof(CreateInvoice), new { id = inv.Id }, inv);
+        return CreatedAtAction(nameof(ListInvoices), new { id = inv.Id }, inv);
     }
+
+    [HttpGet("invoices")]
+    public async Task<IActionResult> ListInvoices(CancellationToken ct)
+        => Ok(await _finance.ListInvoicesAsync(TenantId, ct));
 
     [HttpPost("invoices/{id:guid}/pay")]
     public async Task<IActionResult> PayInvoice(Guid id, CancellationToken ct)

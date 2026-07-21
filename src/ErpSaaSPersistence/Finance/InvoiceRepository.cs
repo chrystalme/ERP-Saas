@@ -43,4 +43,12 @@ public class InvoiceRepository : DapperRepository<Invoice>, IInvoiceRepository
             "SELECT * FROM erp.Invoices WHERE TenantId = @tenantId AND Status = @status", new { tenantId, status = (int)status });
         return rows.Select(Map).ToList();
     }
+
+    public async Task<IReadOnlyList<Invoice>> GetAllAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        await using var conn = await Db.CreateConnectionAsync(ct);
+        var rows = await conn.QueryAsync(
+            "SELECT * FROM erp.Invoices WHERE TenantId = @tenantId", new { tenantId });
+        return rows.Select(Map).ToList();
+    }
 }

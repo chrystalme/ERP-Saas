@@ -17,6 +17,7 @@ public interface IJournalEntryRepository : IRepository<JournalEntry>
 public interface IInvoiceRepository : IRepository<Invoice>
 {
     Task<IReadOnlyList<Invoice>> GetByStatusAsync(Guid tenantId, InvoiceStatus status, CancellationToken ct = default);
+    Task<IReadOnlyList<Invoice>> GetAllAsync(Guid tenantId, CancellationToken ct = default);
 }
 
 public record MonthlyAggregate(int Year, int Month, decimal Revenue, decimal Expense);

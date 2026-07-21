@@ -28,12 +28,20 @@ public class InventoryController : ControllerBase
         return CreatedAtAction(nameof(CreateProduct), new { id = p.Id }, p);
     }
 
+    [HttpGet("products")]
+    public async Task<IActionResult> ListProducts(CancellationToken ct)
+        => Ok(await _inventory.ListProductsAsync(TenantId, ct));
+
     [HttpPost("warehouses")]
     public async Task<IActionResult> CreateWarehouse(CreateWarehouseDto dto, CancellationToken ct)
     {
         var w = await _inventory.CreateWarehouseAsync(TenantId, dto.Code, dto.Name, dto.Location, ct);
         return CreatedAtAction(nameof(CreateWarehouse), new { id = w.Id }, w);
     }
+
+    [HttpGet("warehouses")]
+    public async Task<IActionResult> ListWarehouses(CancellationToken ct)
+        => Ok(await _inventory.ListWarehousesAsync(TenantId, ct));
 
     [HttpPost("adjust")]
     public async Task<IActionResult> Adjust(StockAdjustmentDto dto, CancellationToken ct)
