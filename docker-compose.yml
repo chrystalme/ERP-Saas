@@ -1,18 +1,45 @@
 services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: 'Y'
+      SA_PASSWORD: 'REPLACE_WITH_LOCAL_SA_PASSWORD'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ''REPLACE_WITH_LOCAL_SA_PASSWORD'' -Q "SELECT 1" -C >/dev/null 2>&1',
+        ]
+      interval: 10s
+      timeout: 15s
+      retries: 10
+      start_period: 30s
+    ports:
+      - '1435:1433'
+    networks:
+      - erp-saas-net
+    restart: unless-stopped
+
   api:
     build:
       context: .
       dockerfile: Dockerfile.api
     environment:
-      # Use the standalone SQL Server container (erp-saas-sql) which is on the
-      # erp-sql-net network and listens on 1433. Reachable by container name.
-      ERP_SAAS_CONNSTR: "Server=erp-saas-sql,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;"
-      ASPNETCORE_ENVIRONMENT: "Development"
-      ASPNETCORE_URLS: "http://0.0.0.0:5173"
+      ConnectionStrings__SqlServer: 'Server=sqlserver,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;'
+      ASPNETCORE_ENVIRONMENT: 'Development'
+      ASPNETCORE_URLS: 'http://0.0.0.0:5173'
     ports:
-      - "5174:5173"
+      - '5174:5173'
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:5173/ready || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
-      - erp-sql-net
       - erp-saas-net
     restart: unless-stopped
 
@@ -22,19 +49,24 @@ services:
       dockerfile: Dockerfile.frontend
     environment:
       # The Next.js server proxies /api -> the API container on the compose network.
-      API_PROXY_TARGET: "http://api:5173"
-      RECREATE_TOKEN: "v7"
+      API_PROXY_TARGET: 'http://api:5173'
+      RECREATE_TOKEN: 'v7'
     ports:
-      - "3100:3000"
+      - '3100:3000'
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+        required: true
     networks:
       - erp-saas-net
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:3000/ || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 networks:
   erp-saas-net:
     driver: bridge
-  erp-sql-net:
-    external: true
-    name: erp-sql-net

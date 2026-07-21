@@ -31,7 +31,7 @@ public class CrossModuleIntegrationTests : IAsyncLifetime
     public CrossModuleIntegrationTests()
     {
         var conn = Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR")
-            ?? "Server=localhost,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;";
+            ?? "Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;";
         _db = new SqlConnectionFactory(conn);
         _finance = new FinanceService(
             new ErpSaaSPersistence.Finance.AccountRepository(_db),
