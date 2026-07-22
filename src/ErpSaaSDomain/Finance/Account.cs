@@ -11,17 +11,19 @@ public class Account : Entity, ITenantScoped, IAuditable
     public string Code { get; internal set; }
     public string Name { get; internal set; }
     public AccountType Type { get; internal set; }
+    public string CurrencyCode { get; internal set; }
     public DateTime CreatedAt { get; internal set; }
     public DateTime? UpdatedAt { get; internal set; }
 
     internal Account() { }
 
-    public Account(Guid tenantId, string code, string name, AccountType type)
+    public Account(Guid tenantId, string code, string name, AccountType type, string currencyCode = "USD")
     {
         TenantId = tenantId;
         Code = code;
         Name = name;
         Type = type;
+        CurrencyCode = currencyCode;
         CreatedAt = DateTime.UtcNow;
     }
 
@@ -50,6 +52,8 @@ public class JournalEntry : Entity, ITenantScoped, IAuditable
     public DateTime EntryDate { get; internal set; }
     public string Reference { get; internal set; }
     public string Description { get; internal set; }
+    public string CurrencyCode { get; internal set; }
+    public decimal ExchangeRate { get; internal set; }
     public JournalStatus Status { get; internal set; }
     public DateTime CreatedAt { get; internal set; }
     public DateTime? UpdatedAt { get; internal set; }
@@ -59,12 +63,14 @@ public class JournalEntry : Entity, ITenantScoped, IAuditable
 
     internal JournalEntry() { }
 
-    public JournalEntry(Guid tenantId, string reference, string description, DateTime? entryDate = null)
+    public JournalEntry(Guid tenantId, string reference, string description, DateTime? entryDate = null, string currencyCode = "USD", decimal exchangeRate = 1.0m)
     {
         TenantId = tenantId;
         Reference = reference;
         Description = description;
         EntryDate = entryDate ?? DateTime.UtcNow;
+        CurrencyCode = currencyCode;
+        ExchangeRate = exchangeRate;
         Status = JournalStatus.Draft;
         CreatedAt = DateTime.UtcNow;
     }
@@ -133,6 +139,8 @@ public class Invoice : Entity, ITenantScoped, IAuditable
     public string InvoiceNumber { get; internal set; }
     public Guid? PartyId { get; internal set; }
     public decimal Amount { get; internal set; }
+    public string CurrencyCode { get; internal set; }
+    public decimal ExchangeRate { get; internal set; }
     public DateTime IssuedOn { get; internal set; }
     public InvoiceStatus Status { get; internal set; }
     public DateTime CreatedAt { get; internal set; }
@@ -140,16 +148,20 @@ public class Invoice : Entity, ITenantScoped, IAuditable
 
     internal Invoice() { }
 
-    public Invoice(Guid tenantId, string invoiceNumber, decimal amount, Guid? partyId = null)
+    public Invoice(Guid tenantId, string invoiceNumber, decimal amount, Guid? partyId = null, string currencyCode = "USD", decimal exchangeRate = 1.0m)
     {
         TenantId = tenantId;
         InvoiceNumber = invoiceNumber;
         Amount = amount;
         PartyId = partyId;
+        CurrencyCode = currencyCode;
+        ExchangeRate = exchangeRate;
         IssuedOn = DateTime.UtcNow;
         Status = InvoiceStatus.Open;
         CreatedAt = DateTime.UtcNow;
     }
+
+    public decimal AmountBaseCurrency => Amount * ExchangeRate;
 
     public void MarkPaid()
     {

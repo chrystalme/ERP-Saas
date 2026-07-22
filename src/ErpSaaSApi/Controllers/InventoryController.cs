@@ -24,8 +24,15 @@ public class InventoryController : ControllerBase
     [HttpPost("products")]
     public async Task<IActionResult> CreateProduct(CreateProductDto dto, CancellationToken ct)
     {
-        var p = await _inventory.CreateProductAsync(TenantId, dto.Sku, dto.Name, dto.Description, ct);
-        return CreatedAtAction(nameof(CreateProduct), new { id = p.Id }, p);
+        var p = await _inventory.CreateProductAsync(TenantId, dto.Sku, dto.Name, dto.Description, dto.UnitOfMeasure, dto.DefaultReorderPoint, dto.DefaultMaxLevel, ct);
+        return CreatedAtAction(nameof(ListProducts), new { id = p.Id }, p);
+    }
+
+    [HttpPut("products/{id:guid}")]
+    public async Task<IActionResult> UpdateProduct(Guid id, UpdateProductDto dto, CancellationToken ct)
+    {
+        var p = await _inventory.UpdateProductAsync(TenantId, id, dto.Name, dto.Description, dto.UnitOfMeasure, dto.DefaultReorderPoint, dto.DefaultMaxLevel, ct);
+        return Ok(p);
     }
 
     [HttpGet("products")]
@@ -36,7 +43,7 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> CreateWarehouse(CreateWarehouseDto dto, CancellationToken ct)
     {
         var w = await _inventory.CreateWarehouseAsync(TenantId, dto.Code, dto.Name, dto.Location, ct);
-        return CreatedAtAction(nameof(CreateWarehouse), new { id = w.Id }, w);
+        return CreatedAtAction(nameof(ListWarehouses), new { id = w.Id }, w);
     }
 
     [HttpGet("warehouses")]
@@ -51,9 +58,23 @@ public class InventoryController : ControllerBase
     }
 
     [HttpPost("transfer")]
-    public async Task<IActionResult> Transfer([FromBody] TransferDto dto, CancellationToken ct)
+    public async Task<IActionResult> Transfer([FromBody] TransferStockDto dto, CancellationToken ct)
     {
         await _inventory.TransferStockAsync(TenantId, dto.ProductId, dto.FromWarehouseId, dto.ToWarehouseId, dto.Quantity, ct);
+        return NoContent();
+    }
+
+    [HttpPost("receive")]
+    public async Task<IActionResult> Receive(ReceiveStockDto dto, CancellationToken ct)
+    {
+        await _inventory.ReceiveStockAsync(TenantId, dto.ProductId, dto.WarehouseId, dto.Quantity, dto.UnitCost, dto.Reference, ct);
+        return NoContent();
+    }
+
+    [HttpPost("reorder-params")]
+    public async Task<IActionResult> UpdateReorderParams(UpdateReorderParamsDto dto, CancellationToken ct)
+    {
+        await _inventory.UpdateReorderParametersAsync(TenantId, dto.ProductId, dto.WarehouseId, dto.ReorderPoint, dto.MaxLevel, ct);
         return NoContent();
     }
 
@@ -61,5 +82,7 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GetStock([FromQuery] Guid productId, [FromQuery] Guid warehouseId, CancellationToken ct)
         => Ok(new { productId, warehouseId, quantity = await _inventory.GetStockAsync(TenantId, productId, warehouseId, ct) });
 
-    public record TransferDto(Guid ProductId, Guid FromWarehouseId, Guid ToWarehouseId, int Quantity);
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> GetDashboard(CancellationToken ct)
+        => Ok(await _inventory.GetDashboardAsync(TenantId, ct));
 }

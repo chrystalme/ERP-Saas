@@ -1,6 +1,4 @@
 using ErpSaaSApplication.Finance;
-using ErpSaaSApplication.Finance.Dtos;
-using ErpSaaSDomain.Finance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,7 +23,7 @@ public class FinanceController : ControllerBase
     [HttpPost("accounts")]
     public async Task<IActionResult> CreateAccount(CreateAccountDto dto, CancellationToken ct)
     {
-        var acc = await _finance.CreateAccountAsync(TenantId, dto.Code, dto.Name, Enum.Parse<AccountType>(dto.Type, true), ct);
+        var acc = await _finance.CreateAccountAsync(TenantId, dto.Code, dto.Name, Enum.Parse<AccountType>(dto.Type, true), dto.CurrencyCode, ct);
         return CreatedAtAction(nameof(ListAccounts), new { id = acc.Id }, acc);
     }
 
@@ -36,7 +34,7 @@ public class FinanceController : ControllerBase
     [HttpPost("journal-entries")]
     public async Task<IActionResult> PostJournal(CreateJournalEntryDto dto, CancellationToken ct)
     {
-        var entry = await _finance.PostJournalEntryAsync(TenantId, dto.Reference, dto.Description, dto.Lines, null, ct);
+        var entry = await _finance.PostJournalEntryAsync(TenantId, dto.Reference, dto.Description, dto.Lines, dto.EntryDate, dto.CurrencyCode, dto.ExchangeRate, ct);
         return CreatedAtAction(nameof(ListPostedEntries), new { id = entry.Id }, entry);
     }
 
@@ -48,10 +46,14 @@ public class FinanceController : ControllerBase
     public async Task<IActionResult> ListPostedEntries(CancellationToken ct)
         => Ok(await _finance.ListPostedEntriesAsync(TenantId, ct));
 
+    [HttpGet("journal-entries/drafts")]
+    public async Task<IActionResult> ListDraftEntries(CancellationToken ct)
+        => Ok(await _finance.ListDraftEntriesAsync(TenantId, ct));
+
     [HttpPost("invoices")]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceDto dto, CancellationToken ct)
     {
-        var inv = await _finance.CreateInvoiceAsync(TenantId, dto.InvoiceNumber, dto.Amount, dto.PartyId, ct);
+        var inv = await _finance.CreateInvoiceAsync(TenantId, dto.InvoiceNumber, dto.Amount, dto.PartyId, dto.CurrencyCode, dto.ExchangeRate, ct);
         return CreatedAtAction(nameof(ListInvoices), new { id = inv.Id }, inv);
     }
 
@@ -65,4 +67,8 @@ public class FinanceController : ControllerBase
         await _finance.MarkInvoicePaidAsync(TenantId, id, ct);
         return NoContent();
     }
+
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> GetDashboard(CancellationToken ct)
+        => Ok(await _finance.GetDashboardAsync(TenantId, ct));
 }

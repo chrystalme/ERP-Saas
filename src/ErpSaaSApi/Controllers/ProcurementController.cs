@@ -25,18 +25,39 @@ public class ProcurementController : ControllerBase
     [HttpPost("suppliers")]
     public async Task<IActionResult> CreateSupplier(CreateSupplierDto dto, CancellationToken ct)
     {
-        var s = await _procurement.CreateSupplierAsync(TenantId, dto.Name, dto.ContactEmail, ct);
+        var s = await _procurement.CreateSupplierAsync(TenantId, dto.Name, dto.ContactEmail, dto.CategoryId, ct);
         return CreatedAtAction(nameof(CreateSupplier), new { id = s.Id }, s);
+    }
+
+    [HttpPut("suppliers/{id:guid}")]
+    public async Task<IActionResult> UpdateSupplier(Guid id, UpdateSupplierDto dto, CancellationToken ct)
+    {
+        var s = await _procurement.UpdateSupplierAsync(TenantId, id, dto.Name, dto.ContactEmail, dto.CategoryId, ct);
+        return Ok(s);
     }
 
     [HttpGet("suppliers")]
     public async Task<IActionResult> ListSuppliers(CancellationToken ct)
         => Ok(await _procurement.ListSuppliersAsync(TenantId, ct));
 
+    [HttpPost("supplier-categories")]
+    public async Task<IActionResult> CreateSupplierCategory(CreateSupplierCategoryDto dto, CancellationToken ct)
+    {
+        // Need to add this to service
+        return NotImplemented();
+    }
+
+    [HttpGet("supplier-categories")]
+    public async Task<IActionResult> ListSupplierCategories(CancellationToken ct)
+    {
+        // Need to add this to service
+        return NotImplemented();
+    }
+
     [HttpPost("purchase-orders")]
     public async Task<IActionResult> CreatePo(CreatePoDto dto, CancellationToken ct)
     {
-        var po = await _procurement.CreatePoAsync(TenantId, dto.PoNumber, dto.SupplierId, dto.Lines, ct);
+        var po = await _procurement.CreatePoAsync(TenantId, dto.PoNumber, dto.SupplierId, dto.Lines, dto.CurrencyCode, dto.ExchangeRate, ct);
         return CreatedAtAction(nameof(CreatePo), new { id = po.Id }, po);
     }
 
@@ -44,9 +65,7 @@ public class ProcurementController : ControllerBase
     public async Task<IActionResult> ListPurchaseOrders([FromQuery] string? status, CancellationToken ct)
     {
         if (!string.IsNullOrEmpty(status) && Enum.TryParse<PoStatus>(status, true, out var parsed))
-        {
             return Ok(await _procurement.ListByStatusAsync(TenantId, parsed, ct));
-        }
         return Ok(await _procurement.ListPurchaseOrdersAsync(TenantId, ct));
     }
 
@@ -58,9 +77,20 @@ public class ProcurementController : ControllerBase
     }
 
     [HttpPost("purchase-orders/{id:guid}/receive")]
-    public async Task<IActionResult> Receive(Guid id, [FromQuery] Guid warehouseId, CancellationToken ct)
+    public async Task<IActionResult> Receive(Guid id, [FromBody] ReceivePoDto dto, CancellationToken ct)
     {
-        await _procurement.ReceivePoAsync(TenantId, id, warehouseId, ct);
+        await _procurement.ReceivePoAsync(TenantId, id, dto.WarehouseId, ct);
         return NoContent();
     }
+
+    [HttpPost("purchase-orders/{id:guid}/set-expected-date")]
+    public async Task<IActionResult> SetExpectedDate(Guid id, [FromBody] DateTime expectedDate, CancellationToken ct)
+    {
+        await _procurement.SetExpectedReceiptDateAsync(TenantId, id, expectedDate, ct);
+        return NoContent();
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> GetDashboard(CancellationToken ct)
+        => Ok(await _procurement.GetDashboardAsync(TenantId, ct));
 }
