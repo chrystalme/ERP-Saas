@@ -1,5 +1,6 @@
 using Dapper;
 using ErpSaaSApplication.Finance;
+using ErpSaaSApplication.Finance.Dtos;
 using ErpSaaSDomain.Finance;
 using Microsoft.Data.SqlClient;
 
@@ -17,7 +18,7 @@ public class JournalEntryRepository : DapperRepository<JournalEntry>, IJournalEn
         UpdatedAt = r.UpdatedAt
     };
 
-    protected override async Task<int> InsertAsync(Microsoft.Data.SqlClient.SqlConnection conn, JournalEntry e, CancellationToken ct)
+    protected override async Task<int> InsertAsync(SqlConnection conn, JournalEntry e, CancellationToken ct)
     {
         var sql = @"INSERT INTO erp.JournalEntries (Id, TenantId, EntryDate, Reference, Description, CurrencyCode, ExchangeRate, Status, CreatedAt)
                     VALUES (@Id, @TenantId, @EntryDate, @Reference, @Description, @CurrencyCode, @ExchangeRate, @Status, SYSUTCDATETIME())";
@@ -37,7 +38,7 @@ public class JournalEntryRepository : DapperRepository<JournalEntry>, IJournalEn
         return rows;
     }
 
-    protected override async Task<int> UpdateAsync(Microsoft.Data.SqlClient.SqlConnection conn, JournalEntry e, CancellationToken ct)
+    protected override async Task<int> UpdateAsync(SqlConnection conn, JournalEntry e, CancellationToken ct)
     {
         var sql = @"UPDATE erp.JournalEntries SET Status = @Status, UpdatedAt = SYSUTCDATETIME() WHERE Id = @Id AND TenantId = @TenantId";
         return await conn.ExecuteAsync(sql, new { e.Id, e.TenantId, Status = (int)e.Status });
@@ -151,6 +152,39 @@ public class JournalEntryRepository : DapperRepository<JournalEntry>, IJournalEn
         var rows = await conn.QueryAsync(sql, new { tenantId, status = (int)JournalStatus.Posted, fromDate, toDate });
         return rows.Select(r => new MonthlyAggregate(
             (int)r.Year, (int)r.Month, (decimal)(r.Revenue ?? 0), (decimal)(r.Expense ?? 0)
+        )).ToList();
+    }
+
+    public async Task<IReadOnlyList<TopExpenseAccountDto>> GetTopExpenseAccountsAsync(Guid tenantId, int limit, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+    {
+        await using var conn = await Db.CreateConnectionAsync(ct);
+        var parameters = new DynamicParameters();
+        parameters.Add("tenantId", tenantId);
+        parameters.Add("limit", limit);
+        
+        var dateFilter = "";
+        if (fromDate.HasValue && toDate.HasValue)
+        {
+            dateFilter = "AND je.EntryDate >= @fromDate AND je.EntryDate <= @toDate";
+            parameters.Add("fromDate", fromDate.Value);
+            parameters.Add("toDate", toDate.Value);
+        }
+        var sql = $@"
+            SELECT a.Id as AccountId, a.Code as AccountCode, a.Name as AccountName,
+                   SUM(jl.Amount) as TotalAmount, COUNT(*) as TransactionCount
+            FROM erp.JournalLines jl
+            INNER JOIN erp.JournalEntries je ON jl.JournalEntryId = je.Id
+            INNER JOIN erp.Accounts a ON jl.AccountId = a.Id
+            WHERE je.TenantId = @tenantId AND je.Status = 1
+              AND a.[Type] = 4 -- Expense
+              AND jl.Side = 0 -- Debit
+              {dateFilter}
+            GROUP BY a.Id, a.Code, a.Name
+            ORDER BY TotalAmount DESC
+            LIMIT @limit";
+        var rows = await conn.QueryAsync(sql, parameters);
+        return rows.Select(r => new TopExpenseAccountDto(
+            r.AccountId, r.AccountCode, r.AccountName, (decimal)r.TotalAmount, (int)r.TransactionCount
         )).ToList();
     }
 }

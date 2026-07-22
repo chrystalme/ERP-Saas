@@ -13,23 +13,32 @@ public class ProductRepository : DapperRepository<Product>, IProductRepository
 
     protected override Product Map(dynamic r) => new Product(
         r.TenantId, r.Sku, r.Name, r.Description, 
-        (string)r.UnitOfMeasure, r.DefaultReorderPoint, r.DefaultMaxLevel)
+        (string)r.UnitOfMeasure, r.DefaultReorderPoint, r.DefaultMaxLevel, r.StandardCost)
     {
         Id = r.Id, CreatedAt = r.CreatedAt, UpdatedAt = r.UpdatedAt
     };
 
     protected override async Task<int> InsertAsync(SqlConnection conn, Product e, CancellationToken ct)
         => await conn.ExecuteAsync(
-            @"INSERT INTO erp.Products (Id, TenantId, Sku, Name, Description, UnitOfMeasure, DefaultReorderPoint, DefaultMaxLevel, CreatedAt) 
-              VALUES (@Id,@TenantId,@Sku,@Name,@Description,@UnitOfMeasure,@DefaultReorderPoint,@DefaultMaxLevel,SYSUTCDATETIME())",
-            new { e.Id, e.TenantId, e.Sku, e.Name, e.Description, e.UnitOfMeasure, e.DefaultReorderPoint, e.DefaultMaxLevel });
+            @"INSERT INTO erp.Products (Id, TenantId, Sku, Name, Description, UnitOfMeasure, DefaultReorderPoint, DefaultMaxLevel, StandardCost, CreatedAt) 
+              VALUES (@Id,@TenantId,@Sku,@Name,@Description,@UnitOfMeasure,@DefaultReorderPoint,@DefaultMaxLevel,@StandardCost,SYSUTCDATETIME())",
+            new { e.Id, e.TenantId, e.Sku, e.Name, e.Description, e.UnitOfMeasure, e.DefaultReorderPoint, e.DefaultMaxLevel, e.StandardCost });
 
     protected override async Task<int> UpdateAsync(SqlConnection conn, Product e, CancellationToken ct)
         => await conn.ExecuteAsync(
             @"UPDATE erp.Products SET Name=@Name, Description=@Description, UnitOfMeasure=@UnitOfMeasure, 
-                DefaultReorderPoint=@DefaultReorderPoint, DefaultMaxLevel=@DefaultMaxLevel, UpdatedAt=SYSUTCDATETIME() 
+                DefaultReorderPoint=@DefaultReorderPoint, DefaultMaxLevel=@DefaultMaxLevel, StandardCost=@StandardCost, UpdatedAt=SYSUTCDATETIME() 
               WHERE Id=@Id AND TenantId=@TenantId",
-            new { e.Id, e.TenantId, e.Name, e.Description, e.UnitOfMeasure, e.DefaultReorderPoint, e.DefaultMaxLevel });
+            new { e.Id, e.TenantId, e.Name, e.Description, e.UnitOfMeasure, e.DefaultReorderPoint, e.DefaultMaxLevel, e.StandardCost });
+
+    public async Task<Product?> GetBySkuAsync(Guid tenantId, string sku, CancellationToken ct = default)
+    {
+        await using var conn = await Db.CreateConnectionAsync(ct);
+        var row = await conn.QuerySingleOrDefaultAsync(
+            "SELECT * FROM erp.Products WHERE TenantId = @tenantId AND Sku = @sku",
+            new { tenantId, sku });
+        return row is null ? null : Map(row);
+    }
 }
 
 public class WarehouseRepository : DapperRepository<Warehouse>, IWarehouseRepository
@@ -187,8 +196,8 @@ public class StockLevelRepository : DapperRepository<StockLevel>, IStockLevelRep
             GROUP BY p.Id, p.Sku, p.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId, fromDate });
         return rows.Select(r => new StockTurnoverDto(
-            $"{r.ProductSku} - {r.ProductName}", (int)r.TotalReceived, (int)r.TotalIssued, (decimal)r.TurnoverRate
-        )).ToList();
+                    $"{(string)r.ProductSku} - {(string)r.ProductName}", (int)r.TotalReceived, (int)r.TotalIssued, (decimal)r.TurnoverRate
+                )).ToList();
     }
 
     public async Task<IReadOnlyList<StockLevelDetailDto>> GetSlowMovingAsync(Guid tenantId, int monthsNoMovement, CancellationToken ct = default)
@@ -243,7 +252,7 @@ public class StockLevelRepository : DapperRepository<StockLevel>, IStockLevelRep
         var rows = await conn.QueryAsync(sql, new { tenantId });
         return rows.Select(r => new ReorderRecommendationDto(
             r.ProductId, r.ProductSku, r.ProductName, r.UnitOfMeasure,
-            r.WarehouseId, r.WarehouseCode, (int)r.CurrentQty, (int)r.ReorderPoint, (int?)r.MaxLevel, (int)r.RecommendedQty, 0
+            r.WarehouseId, r.WarehouseCode, (int)r.CurrentQty, (int)r.ReorderPoint, r.MaxLevel ?? 0, (int)r.RecommendedQty, 0m
         )).ToList();
     }
 }

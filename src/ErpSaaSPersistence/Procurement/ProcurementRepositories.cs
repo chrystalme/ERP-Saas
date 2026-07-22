@@ -1,5 +1,6 @@
 using Dapper;
 using ErpSaaSApplication.Procurement;
+using ErpSaaSApplication.Procurement.Dtos;
 using ErpSaaSDomain.Procurement;
 using Microsoft.Data.SqlClient;
 
@@ -63,10 +64,10 @@ public class SupplierRepository : DapperRepository<Supplier>, ISupplierRepositor
         var rows = await conn.QueryAsync(
             @"SELECT s.*, c.Name as CategoryName FROM erp.Suppliers s LEFT JOIN erp.SupplierCategories c ON s.CategoryId = c.Id WHERE s.TenantId = @tenantId ORDER BY s.Name", 
             new { tenantId });
-        return rows.Select(r => Map(r)).ToList();
+        return rows.Select(Map).ToList();
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.SupplierPerformanceDto>> GetSupplierPerformanceAsync(Guid tenantId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SupplierPerformanceDtoInternal>> GetSupplierPerformanceAsync(Guid tenantId, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -84,7 +85,7 @@ public class SupplierRepository : DapperRepository<Supplier>, ISupplierRepositor
             WHERE s.TenantId = @tenantId
             GROUP BY s.Id, s.Name, s.CategoryId, c.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId });
-        return rows.Select(r => new Procurement.Dtos.SupplierPerformanceDto(
+        return rows.Select(r => new SupplierPerformanceDtoInternal(
             r.SupplierId, r.SupplierName, r.CategoryId, r.CategoryName,
             (int)r.TotalPOs, (int)r.OnTimeReceipts, (int)r.LateReceipts,
             r.TotalPOs > 0 ? (decimal)r.OnTimeReceipts / r.TotalPOs * 100 : 0,
@@ -167,7 +168,7 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         return list;
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.DraftPoDto>> GetDraftPOsAsync(Guid tenantId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DraftPoDto>> GetDraftPOsAsync(Guid tenantId, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -178,12 +179,12 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             WHERE po.TenantId = @tenantId AND po.Status = 0
             GROUP BY po.Id, po.PoNumber, s.Name, po.OrderDate, po.Total, po.CurrencyCode";
         var rows = await conn.QueryAsync(sql, new { tenantId });
-        return rows.Select(r => new Procurement.Dtos.DraftPoDto(
+        return rows.Select(r => new DraftPoDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, (decimal)r.Total, (string)r.CurrencyCode, (int)r.LineCount
         )).ToList();
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.ApprovedNotReceivedDto>> GetApprovedNotReceivedAsync(Guid tenantId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ApprovedNotReceivedDto>> GetApprovedNotReceivedAsync(Guid tenantId, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -193,12 +194,12 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
             WHERE po.TenantId = @tenantId AND po.Status = 1";
         var rows = await conn.QueryAsync(sql, new { tenantId });
-        return rows.Select(r => new Procurement.Dtos.ApprovedNotReceivedDto(
+        return rows.Select(r => new ApprovedNotReceivedDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, r.ExpectedReceiptDate, (decimal)r.TotalAmount, (string)r.CurrencyCode, (int)r.DaysSinceApproved
         )).ToList();
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.OverdueReceiptDto>> GetOverdueReceiptsAsync(Guid tenantId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<OverdueReceiptDto>> GetOverdueReceiptsAsync(Guid tenantId, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -209,7 +210,7 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
             WHERE po.TenantId = @tenantId AND po.Status = 1 AND po.ExpectedReceiptDate IS NOT NULL AND po.ExpectedReceiptDate < SYSUTCDATETIME()";
         var rows = await conn.QueryAsync(sql, new { tenantId });
-        return rows.Select(r => new Procurement.Dtos.OverdueReceiptDto(
+        return rows.Select(r => new OverdueReceiptDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, r.ExpectedReceiptDate, (int)r.DaysOverdue, (decimal)r.TotalAmount, (string)r.CurrencyCode
         )).ToList();
     }
@@ -224,7 +225,7 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         return await conn.ExecuteScalarAsync<decimal>(sql, new { tenantId });
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.SpendByCategoryDto>> GetSpendByCategoryAsync(Guid tenantId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SpendByCategoryDtoInternal>> GetSpendByCategoryAsync(Guid tenantId, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -237,18 +238,16 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             WHERE po.TenantId = @tenantId AND po.Status IN (1, 2)
             GROUP BY c.Id, c.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId });
-        var list = rows.Select(r => new Procurement.Dtos.SpendByCategoryDto(
+        var list = rows.Select(r => new SpendByCategoryDtoInternal(
             r.CategoryId, r.CategoryName, (decimal)r.TotalSpend, (int)r.POCount, 0
         )).ToList();
         
         var total = list.Sum(x => x.TotalSpend);
-        foreach (var item in list)
-            item = item with { Percentage = total > 0 ? item.TotalSpend / total * 100 : 0 };
-        
-        return list;
+        var updatedList = list.Select(item => item with { Percentage = total > 0 ? item.TotalSpend / total * 100 : 0 }).ToList();
+        return updatedList;
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.SpendByMonthDto>> GetSpendByMonthAsync(Guid tenantId, int months, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SpendByMonthDtoInternal>> GetSpendByMonthAsync(Guid tenantId, int months, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -261,12 +260,12 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             GROUP BY YEAR(po.OrderDate), MONTH(po.OrderDate)
             ORDER BY Year, Month";
         var rows = await conn.QueryAsync(sql, new { tenantId, months });
-        return rows.Select(r => new Procurement.Dtos.SpendByMonthDto(
+        return rows.Select(r => new SpendByMonthDtoInternal(
             (int)r.Year, (int)r.Month, (decimal)r.TotalSpend, (int)r.POCount
         )).ToList();
     }
 
-    public async Task<IReadOnlyList<Procurement.Dtos.RecentPoActivityDto>> GetRecentActivityAsync(Guid tenantId, int limit, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RecentPoActivityDtoInternal>> GetRecentActivityAsync(Guid tenantId, int limit, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -278,7 +277,7 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             ORDER BY po.CreatedAt DESC
             LIMIT @limit";
         var rows = await conn.QueryAsync(sql, new { tenantId, limit });
-        return rows.Select(r => new Procurement.Dtos.RecentPoActivityDto(
+        return rows.Select(r => new RecentPoActivityDtoInternal(
             r.PoId, r.PoNumber, r.Type, r.Date, r.Status.ToString(), (decimal)r.Amount, (string)r.CurrencyCode
         )).ToList();
     }

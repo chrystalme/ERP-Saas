@@ -1,5 +1,6 @@
 using Dapper;
 using ErpSaaSApplication.Finance;
+using ErpSaaSApplication.Finance.Dtos;
 using ErpSaaSDomain.Finance;
 using Microsoft.Data.SqlClient;
 
@@ -74,5 +75,63 @@ public class InvoiceRepository : DapperRepository<Invoice>, IInvoiceRepository
             "SELECT * FROM erp.Invoices WHERE TenantId = @tenantId AND IssuedOn >= @from AND IssuedOn <= @to", 
             new { tenantId, from, to });
         return rows.Select(Map).ToList();
+    }
+
+    public async Task<IReadOnlyList<AgedPayableDto>> GetAgedPayablesAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        await using var conn = await Db.CreateConnectionAsync(ct);
+        var sql = @"
+            SELECT 
+                i.Id as InvoiceId, i.InvoiceNumber, 
+                COALESCE(s.Name, 'Unknown') as SupplierName,
+                i.IssuedOn + INTERVAL '30' DAY as DueDate,
+                i.Amount * i.ExchangeRate as Amount,
+                i.Amount * i.ExchangeRate as AmountBaseCurrency,
+                DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) as DaysOverdue,
+                CASE 
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 30 THEN '0-30'
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 60 THEN '31-60'
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 90 THEN '61-90'
+                    ELSE '90+' END as Bucket
+            FROM erp.Invoices i
+            LEFT JOIN erp.Suppliers s ON i.PartyId = s.Id
+            WHERE i.TenantId = @tenantId 
+              AND i.Status = 0  -- Open
+              AND i.PartyId IS NOT NULL  -- Payables
+              AND i.IssuedOn < SYSUTCDATETIME() - INTERVAL '30' DAY";
+        var rows = await conn.QueryAsync(sql, new { tenantId });
+        return rows.Select(r => new AgedPayableDto(
+            r.InvoiceId, r.InvoiceNumber, (string)r.SupplierName, r.DueDate, 
+            (decimal)r.Amount, (decimal)r.AmountBaseCurrency, (int)r.DaysOverdue, (string)r.Bucket
+        )).ToList();
+    }
+
+    public async Task<IReadOnlyList<AgedReceivableDto>> GetAgedReceivablesAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        await using var conn = await Db.CreateConnectionAsync(ct);
+        var sql = @"
+            SELECT 
+                i.Id as InvoiceId, i.InvoiceNumber, 
+                COALESCE(c.Name, 'Unknown') as CustomerName,
+                i.IssuedOn + INTERVAL '30' DAY as DueDate,
+                i.Amount * i.ExchangeRate as Amount,
+                i.Amount * i.ExchangeRate as AmountBaseCurrency,
+                DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) as DaysOverdue,
+                CASE 
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 30 THEN '0-30'
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 60 THEN '31-60'
+                    WHEN DATEDIFF(day, i.IssuedOn + INTERVAL '30' DAY, SYSUTCDATETIME()) <= 90 THEN '61-90'
+                    ELSE '90+' END as Bucket
+            FROM erp.Invoices i
+            LEFT JOIN erp.Customers c ON i.PartyId = c.Id
+            WHERE i.TenantId = @tenantId 
+              AND i.Status = 0  -- Open
+              AND i.PartyId IS NOT NULL  -- Receivables
+              AND i.IssuedOn < SYSUTCDATETIME() - INTERVAL '30' DAY";
+        var rows = await conn.QueryAsync(sql, new { tenantId });
+        return rows.Select(r => new AgedReceivableDto(
+            r.InvoiceId, r.InvoiceNumber, (string)r.CustomerName, r.DueDate, 
+            (decimal)r.Amount, (decimal)r.AmountBaseCurrency, (int)r.DaysOverdue, (string)r.Bucket
+        )).ToList();
     }
 }

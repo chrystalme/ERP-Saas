@@ -18,6 +18,8 @@ public record PurchaseOrderLineDto(Guid Id, Guid ProductId, string ProductSku, s
 
 public record ReceivePoDto(Guid WarehouseId, DateTime? ReceiptDate = null);
 
+public record SetExpectedDateDto(DateTime ExpectedReceiptDate);
+
 public record ProcurementDashboardDto(
     ProcurementKpisDto Kpis,
     IReadOnlyList<PoWorkQueueDto> WorkQueue,

@@ -8,6 +8,7 @@ using ErpSaaSApplication.Inventory;
 using ErpSaaSApplication.Procurement;
 using ErpSaaSPersistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -79,7 +80,7 @@ var app = builder.Build();
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 
 // Readiness endpoint: verifies DB connectivity and that schema/seed are reachable.
-app.MapGet("/ready", async (IDbConnectionFactory dbFactory, CancellationToken ct) =>
+app.MapGet("/ready", async ([FromServices] IDbConnectionFactory dbFactory, CancellationToken ct) =>
 {
     try
     {
@@ -99,14 +100,57 @@ app.MapGet("/ready", async (IDbConnectionFactory dbFactory, CancellationToken ct
 });
 
 // Ensure the database exists before applying schema/seed — respect shutdown token.
+// Ensure the database exists before applying schema/seed — respect shutdown token.
 var shutdownToken = app.Lifetime.ApplicationStopping;
-try
+
+// On startup: ensure schema exists and seed demo data (idempotent).
+// Skipped in dev in-memory mode (no SQL Server).
+var useInMemory = string.Equals(
+    Environment.GetEnvironmentVariable("ERP_USE_INMEMORY"),
+    "1", StringComparison.Ordinal);
+
+if (!useInMemory)
 {
-    await EnsureDatabaseExistsAsync(connString, shutdownToken);
+    try
+    {
+        await EnsureDatabaseExistsAsync(connString, shutdownToken);
+    }
+    catch (OperationCanceledException)
+    {
+        app.Logger.LogWarning("Database creation canceled due to shutdown.");
+    }
+
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
+        var seeded = false;
+        for (int attempt = 1; attempt <= 10 && !seeded; attempt++)
+        {
+            try
+            {
+                var sql = await System.IO.File.ReadAllTextAsync(
+                    Path.Combine(app.Environment.ContentRootPath, "..", "..", "scripts", "0001_schema.sql"));
+                await DbSchemaApplier.ApplyAsync(db, sql, shutdownToken);
+                await SeedData.RunAsync(db);
+                app.Logger.LogInformation("Database schema and seed data applied.");
+                seeded = true;
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogWarning(ex, "Schema/seed attempt {Attempt} failed — retrying in 3s (ensure SQL Server is reachable).", attempt);
+                if (attempt < 10)
+                {
+                    try { await Task.Delay(3000, shutdownToken); } catch (OperationCanceledException) { break; }
+                }
+            }
+        }
+        if (!seeded)
+            app.Logger.LogError("Schema/seed step failed after retries — SQL Server may be unreachable.");
+    }
 }
-catch (OperationCanceledException)
+else
 {
-    app.Logger.LogWarning("Database creation canceled due to shutdown.");
+    app.Logger.LogInformation("Running in DEV in-memory mode (ERP_USE_INMEMORY=1). No SQL Server required.");
 }
 
 app.UseRouting();
@@ -150,47 +194,6 @@ app.Use(async (context, next) =>
 
     await next();
 });
-
-// On startup: ensure schema exists and seed demo data (idempotent).
-// Skipped in dev in-memory mode (no SQL Server).
-var useInMemory = string.Equals(
-    Environment.GetEnvironmentVariable("ERP_USE_INMEMORY"),
-    "1", StringComparison.Ordinal);
-
-if (!useInMemory)
-{
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
-        var seeded = false;
-        for (int attempt = 1; attempt <= 10 && !seeded; attempt++)
-        {
-            try
-            {
-                var sql = await System.IO.File.ReadAllTextAsync(
-                    Path.Combine(app.Environment.ContentRootPath, "..", "..", "scripts", "0001_schema.sql"));
-                await DbSchemaApplier.ApplyAsync(db, sql, shutdownToken);
-                await SeedData.RunAsync(db);
-                app.Logger.LogInformation("Database schema and seed data applied.");
-                seeded = true;
-            }
-            catch (Exception ex)
-            {
-                app.Logger.LogWarning(ex, "Schema/seed attempt {Attempt} failed — retrying in 3s (ensure SQL Server is reachable).", attempt);
-                if (attempt < 10)
-                {
-                    try { await Task.Delay(3000, shutdownToken); } catch (OperationCanceledException) { break; }
-                }
-            }
-        }
-        if (!seeded)
-            app.Logger.LogError("Schema/seed step failed after retries — SQL Server may be unreachable.");
-    }
-}
-else
-{
-    app.Logger.LogInformation("Running in DEV in-memory mode (ERP_USE_INMEMORY=1). No SQL Server required.");
-}
 
 app.Run();
 

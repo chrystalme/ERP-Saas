@@ -44,14 +44,14 @@ public class ProcurementController : ControllerBase
     public async Task<IActionResult> CreateSupplierCategory(CreateSupplierCategoryDto dto, CancellationToken ct)
     {
         // Need to add this to service
-        return NotImplemented();
+        return Problem("Not implemented", statusCode: 501);
     }
 
     [HttpGet("supplier-categories")]
     public async Task<IActionResult> ListSupplierCategories(CancellationToken ct)
     {
         // Need to add this to service
-        return NotImplemented();
+        return Problem("Not implemented", statusCode: 501);
     }
 
     [HttpPost("purchase-orders")]
@@ -84,9 +84,9 @@ public class ProcurementController : ControllerBase
     }
 
     [HttpPost("purchase-orders/{id:guid}/set-expected-date")]
-    public async Task<IActionResult> SetExpectedDate(Guid id, [FromBody] DateTime expectedDate, CancellationToken ct)
+    public async Task<IActionResult> SetExpectedDate(Guid id, [FromBody] SetExpectedDateDto dto, CancellationToken ct)
     {
-        await _procurement.SetExpectedReceiptDateAsync(TenantId, id, expectedDate, ct);
+        await _procurement.SetExpectedReceiptDateAsync(TenantId, id, dto.ExpectedReceiptDate, ct);
         return NoContent();
     }
 

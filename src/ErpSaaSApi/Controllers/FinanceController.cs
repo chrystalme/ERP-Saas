@@ -1,4 +1,6 @@
 using ErpSaaSApplication.Finance;
+using ErpSaaSApplication.Finance.Dtos;
+using ErpSaaSDomain.Finance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,7 +36,7 @@ public class FinanceController : ControllerBase
     [HttpPost("journal-entries")]
     public async Task<IActionResult> PostJournal(CreateJournalEntryDto dto, CancellationToken ct)
     {
-        var entry = await _finance.PostJournalEntryAsync(TenantId, dto.Reference, dto.Description, dto.Lines, dto.EntryDate, dto.CurrencyCode, dto.ExchangeRate, ct);
+        var entry = await _finance.PostJournalEntryAsync(TenantId, dto.Reference, dto.Description, dto.Lines, null, dto.CurrencyCode, dto.ExchangeRate, ct);
         return CreatedAtAction(nameof(ListPostedEntries), new { id = entry.Id }, entry);
     }
 

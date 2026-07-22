@@ -38,6 +38,7 @@ public static class PersistenceRegistration
             services.AddScoped<IStockMovementRepository, InMemoryStockMovementRepository>();
             services.AddScoped<ISupplierRepository, InMemorySupplierRepository>();
             services.AddScoped<IPurchaseOrderRepository, InMemoryPurchaseOrderRepository>();
+            services.AddScoped<ISupplierCategoryRepository, InMemorySupplierCategoryRepository>();
             services.AddScoped<IDepartmentRepository, InMemoryDepartmentRepository>();
             services.AddScoped<IEmployeeRepository, InMemoryEmployeeRepository>();
             services.AddScoped<ILeaveRequestRepository, InMemoryLeaveRequestRepository>();
@@ -59,6 +60,7 @@ public static class PersistenceRegistration
         // Procurement
         services.AddScoped<ISupplierRepository, SupplierRepository>();
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
+        services.AddScoped<ISupplierCategoryRepository, SupplierCategoryRepository>();
         // HR
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();

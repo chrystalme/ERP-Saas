@@ -11,12 +11,13 @@ public class Product : Entity, ITenantScoped, IAuditable
     public string UnitOfMeasure { get; internal set; }
     public int? DefaultReorderPoint { get; internal set; }
     public int? DefaultMaxLevel { get; internal set; }
+    public decimal? StandardCost { get; internal set; }
     public DateTime CreatedAt { get; internal set; }
     public DateTime? UpdatedAt { get; internal set; }
 
     internal Product() { }
 
-    public Product(Guid tenantId, string sku, string name, string? description = null, string unitOfMeasure = "EA", int? defaultReorderPoint = null, int? defaultMaxLevel = null)
+    public Product(Guid tenantId, string sku, string name, string? description = null, string unitOfMeasure = "EA", int? defaultReorderPoint = null, int? defaultMaxLevel = null, decimal? standardCost = null)
     {
         TenantId = tenantId;
         Sku = sku;
@@ -25,16 +26,18 @@ public class Product : Entity, ITenantScoped, IAuditable
         UnitOfMeasure = unitOfMeasure;
         DefaultReorderPoint = defaultReorderPoint;
         DefaultMaxLevel = defaultMaxLevel;
+        StandardCost = standardCost;
         CreatedAt = DateTime.UtcNow;
     }
 
-    public void Update(string name, string? description, string? unitOfMeasure = null, int? defaultReorderPoint = null, int? defaultMaxLevel = null)
+    public void Update(string name, string? description, string? unitOfMeasure = null, int? defaultReorderPoint = null, int? defaultMaxLevel = null, decimal? standardCost = null)
     {
         Name = name;
         Description = description;
         if (unitOfMeasure != null) UnitOfMeasure = unitOfMeasure;
         DefaultReorderPoint = defaultReorderPoint;
         DefaultMaxLevel = defaultMaxLevel;
+        StandardCost = standardCost;
         UpdatedAt = DateTime.UtcNow;
     }
 }

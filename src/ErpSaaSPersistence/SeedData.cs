@@ -60,7 +60,7 @@ public static class SeedData
             new ProductRepository(db), new WarehouseRepository(db),
             new StockLevelRepository(db), new StockMovementRepository(db));
         var procurement = new ProcurementService(
-            new SupplierRepository(db), new PurchaseOrderRepository(db), inventory, finance);
+            new SupplierRepository(db), new PurchaseOrderRepository(db), new SupplierCategoryRepository(db), inventory, finance);
         var hr = new HrService(
             new DepartmentRepository(db), new EmployeeRepository(db),
             new LeaveRequestRepository(db), new PayrollRunRepository(db));
@@ -128,9 +128,15 @@ public static class SeedData
         {
             var sku = $"SKU-{i:D4}";
             var name = $"{adjectives[i % adjectives.Length]} {categories[(i * 3) % categories.Length]} {i}";
-            await SafeProduct(inventory, t, sku, name);
+            await SafeProduct(inventory, t, sku, name, "EA", 10, 100);
         }
         var products = await inventory.ListProductsAsync(t, ct);
+        
+        // Debug: ensure products were created
+        if (products.Count == 0)
+        {
+            throw new InvalidOperationException("No products were created during seeding!");
+        }
 
         // ---- 4. Suppliers (40) ----
         var supplierNames = new[]
@@ -143,9 +149,17 @@ public static class SeedData
             "Yankee Components", "Zephyr Supply", "Atlas Materials", "Beacon Distributors", "Cobalt Mfg",
             "Delta Parts", "Echo Supply", "Falcon Trading", "Gemini Imports", "Horizon Goods",
             "Indigo Components", "Juno Mfg", "Keystone Supply", "Lumen Trading", "Monarch Materials",
+            "Delta Parts", "Echo Supply", "Falcon Trading", "Gemini Imports", "Horizon Goods",
+            "Indigo Components", "Juno Mfg", "Keystone Supply", "Lumen Trading", "Monarch Materials",
         };
         foreach (var s in supplierNames) await SafeSupplier(procurement, t, s, $"contact@{s.ToLower().Replace(' ', '.')}.example");
         var suppliers = await procurement.ListSuppliersAsync(t, ct);
+        
+        // Debug: ensure suppliers were created
+        if (suppliers.Count == 0)
+        {
+            throw new InvalidOperationException("No suppliers were created during seeding!");
+        }
 
         // ---- 5. Departments (10) ----
         var deptNames = new[] { "Operations", "Engineering", "Sales", "Marketing", "Finance", "HR", "IT", "Logistics", "Quality", "Customer Success" };
@@ -202,10 +216,10 @@ public static class SeedData
             try
             {
                 var po = await procurement.CreatePoAsync(t, poNum, supplier.Id, new[]
-                {
-                    new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
-                    new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
-                }, ct);
+                            {
+                                new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
+                                new PoLineDto(products[rnd.Next(products.Count)].Id, rnd.Next(5, 50), 10m + rnd.Next(0, 500)),
+                            }, "USD", 1.0m, ct);
                 // Backdate the PO so its journal entry spreads across history.
                 await SetPoOrderDate(db, t, po.Id, poDate, ct);
                 // mostly approve + receive
@@ -224,7 +238,8 @@ public static class SeedData
             var qty = rnd.Next(1, 40);
             var ref_ = $"SEED-{i:D4}";
             // Use ReceiveStockAsync (always positive) so seeded stock never goes negative.
-            await inventory.ReceiveStockAsync(t, product.Id, wh.Id, qty, ref_, ct);
+            // Provide unitCost (5th param) and reference (6th param)
+            await inventory.ReceiveStockAsync(t, product.Id, wh.Id, qty, 10m, ref_, ct);
         }
 
         // ---- 10. Journal entries (180) across 18 months ----
@@ -253,7 +268,7 @@ public static class SeedData
                         new(ar.Id, servicePortion, "Debit"),
                         new(revenue.Id, salesPortion, "Credit"),
                         new(serviceRev.Id, servicePortion, "Credit"),
-                    }, monthDate, ct);
+                    }, monthDate, "USD", 1.0m, ct);
 
                 // Expense entry
                 await finance.PostJournalEntryAsync(t, $"EXP-{monthDate:yyyyMM}",
@@ -272,7 +287,7 @@ public static class SeedData
                         new(cash.Id, utilAmt, "Credit"),
                         new(supplies.Id, supAmt, "Debit"),
                         new(cash.Id, supAmt, "Credit"),
-                    }, monthDate, ct);
+                    }, monthDate, "USD", 1.0m, ct);
             }
         }
 
@@ -308,9 +323,9 @@ public static class SeedData
         try { await svc.CreateAccountAsync(t, code, name, type); }
         catch (InvalidOperationException) { /* already exists */ }
     }
-    private static async Task SafeProduct(InventoryService svc, Guid t, string sku, string name)
+    private static async Task SafeProduct(InventoryService svc, Guid t, string sku, string name, string unitOfMeasure = "EA", int? defaultReorderPoint = null, int? defaultMaxLevel = null)
     {
-        try { await svc.CreateProductAsync(t, sku, name, "Seeded demo product"); }
+        try { await svc.CreateProductAsync(t, sku, name, "Seeded demo product", unitOfMeasure, defaultReorderPoint, defaultMaxLevel); }
         catch { /* exists */ }
     }
     private static async Task SafeWarehouse(InventoryService svc, Guid t, string code, string name, string? loc)
@@ -320,7 +335,7 @@ public static class SeedData
     }
     private static async Task SafeSupplier(ProcurementService svc, Guid t, string name, string email)
     {
-        try { await svc.CreateSupplierAsync(t, name, email); }
+        try { await svc.CreateSupplierAsync(t, name, email, null); }
         catch { /* exists */ }
     }
     private static async Task SafeDepartment(HrService svc, Guid t, string name)

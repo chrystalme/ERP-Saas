@@ -17,27 +17,30 @@ GO
 -- ============ FINANCE ============
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Accounts' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.Accounts (
-    Id         UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId   UNIQUEIDENTIFIER NOT NULL,
-    Code       NVARCHAR(20) NOT NULL,
-    Name       NVARCHAR(200) NOT NULL,
-    Type       INT NOT NULL,
-    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt  DATETIME2 NULL,
+    Id            UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId      UNIQUEIDENTIFIER NOT NULL,
+    Code          NVARCHAR(20) NOT NULL,
+    Name          NVARCHAR(200) NOT NULL,
+    Type          INT NOT NULL,
+    CurrencyCode  NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    CreatedAt     DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt     DATETIME2 NULL,
     CONSTRAINT UQ_Account_Tenant_Code UNIQUE (TenantId, Code)
 );
 GO
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'JournalEntries' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.JournalEntries (
-    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId    UNIQUEIDENTIFIER NOT NULL,
-    EntryDate   DATETIME2 NOT NULL,
-    Reference   NVARCHAR(100) NOT NULL,
-    Description NVARCHAR(500) NOT NULL,
-    Status      INT NOT NULL,
-    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt   DATETIME2 NULL
+    Id             UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId       UNIQUEIDENTIFIER NOT NULL,
+    EntryDate      DATETIME2 NOT NULL,
+    Reference      NVARCHAR(100) NOT NULL,
+    Description    NVARCHAR(500) NOT NULL,
+    CurrencyCode   NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    ExchangeRate   DECIMAL(18,6) NOT NULL DEFAULT 1,
+    Status         INT NOT NULL,
+    CreatedAt      DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt      DATETIME2 NULL
 );
 GO
 
@@ -54,28 +57,34 @@ GO
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Invoices' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.Invoices (
-    Id             UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId       UNIQUEIDENTIFIER NOT NULL,
-    InvoiceNumber  NVARCHAR(50) NOT NULL,
-    PartyId        UNIQUEIDENTIFIER NULL,
-    Amount         DECIMAL(18,2) NOT NULL,
-    IssuedOn       DATETIME2 NOT NULL,
-    Status         INT NOT NULL,
-    CreatedAt      DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt      DATETIME2 NULL
+    Id              UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId        UNIQUEIDENTIFIER NOT NULL,
+    InvoiceNumber   NVARCHAR(50) NOT NULL,
+    PartyId         UNIQUEIDENTIFIER NULL,
+    Amount          DECIMAL(18,2) NOT NULL,
+    CurrencyCode    NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    ExchangeRate    DECIMAL(18,6) NOT NULL DEFAULT 1,
+    IssuedOn        DATETIME2 NOT NULL,
+    Status          INT NOT NULL,
+    CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt       DATETIME2 NULL
 );
 GO
 
 -- ============ INVENTORY ============
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Products' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.Products (
-    Id           UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId     UNIQUEIDENTIFIER NOT NULL,
-    Sku          NVARCHAR(50) NOT NULL,
-    Name         NVARCHAR(200) NOT NULL,
-    Description  NVARCHAR(500) NULL,
-    CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt    DATETIME2 NULL,
+    Id               UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId         UNIQUEIDENTIFIER NOT NULL,
+    Sku              NVARCHAR(50) NOT NULL,
+    Name             NVARCHAR(200) NOT NULL,
+    Description      NVARCHAR(500) NULL,
+    UnitOfMeasure    NVARCHAR(20) NOT NULL DEFAULT 'EA',
+    DefaultReorderPoint INT NULL,
+    DefaultMaxLevel  INT NULL,
+    StandardCost     DECIMAL(18,6) NULL,
+    CreatedAt        DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt        DATETIME2 NULL,
     CONSTRAINT UQ_Product_Tenant_Sku UNIQUE (TenantId, Sku)
 );
 GO
@@ -100,6 +109,9 @@ CREATE TABLE erp.StockLevels (
     ProductId    UNIQUEIDENTIFIER NOT NULL,
     WarehouseId  UNIQUEIDENTIFIER NOT NULL,
     Quantity     INT NOT NULL DEFAULT 0,
+    ReorderPoint INT NULL,
+    MaxLevel     INT NULL,
+    AverageCost  DECIMAL(18,6) NOT NULL DEFAULT 0,
     CONSTRAINT UQ_Stock_Tenant_Product_WH UNIQUE (TenantId, ProductId, WarehouseId)
 );
 GO
@@ -118,6 +130,21 @@ CREATE TABLE erp.StockMovements (
 );
 GO
 
+-- ============ SUPPLIER CATEGORIES ============
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SupplierCategories' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.SupplierCategories (
+    Id                UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId          UNIQUEIDENTIFIER NOT NULL,
+    Name              NVARCHAR(200) NOT NULL,
+    Description       NVARCHAR(500) NULL,
+    ParentCategoryId  UNIQUEIDENTIFIER NULL,
+    DisplayOrder      INT NOT NULL DEFAULT 0,
+    CreatedAt         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt         DATETIME2 NULL,
+    CONSTRAINT FK_SupplierCategories_Parent FOREIGN KEY (ParentCategoryId) REFERENCES erp.SupplierCategories(Id)
+);
+GO
+
 -- ============ PROCUREMENT ============
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Suppliers' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.Suppliers (
@@ -125,6 +152,7 @@ CREATE TABLE erp.Suppliers (
     TenantId      UNIQUEIDENTIFIER NOT NULL,
     Name          NVARCHAR(200) NOT NULL,
     ContactEmail  NVARCHAR(200) NULL,
+    CategoryId    UNIQUEIDENTIFIER NULL,
     CreatedAt     DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     UpdatedAt     DATETIME2 NULL
 );
@@ -132,14 +160,17 @@ GO
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PurchaseOrders' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.PurchaseOrders (
-    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId    UNIQUEIDENTIFIER NOT NULL,
-    PoNumber    NVARCHAR(50) NOT NULL,
-    SupplierId  UNIQUEIDENTIFIER NOT NULL,
-    Status      INT NOT NULL,
-    OrderDate   DATETIME2 NOT NULL,
-    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt   DATETIME2 NULL,
+    Id                  UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId            UNIQUEIDENTIFIER NOT NULL,
+    PoNumber            NVARCHAR(50) NOT NULL,
+    SupplierId          UNIQUEIDENTIFIER NOT NULL,
+    Status              INT NOT NULL,
+    OrderDate           DATETIME2 NOT NULL,
+    ExpectedReceiptDate DATETIME2 NULL,
+    CurrencyCode        NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    ExchangeRate        DECIMAL(18,6) NOT NULL DEFAULT 1.0,
+    CreatedAt           DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt           DATETIME2 NULL,
     CONSTRAINT FK_PO_Suppliers FOREIGN KEY (SupplierId) REFERENCES erp.Suppliers(Id)
 );
 GO

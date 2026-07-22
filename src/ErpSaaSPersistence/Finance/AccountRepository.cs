@@ -1,5 +1,6 @@
 using Dapper;
 using ErpSaaSApplication.Finance;
+using ErpSaaSApplication.Finance.Dtos;
 using ErpSaaSDomain.Finance;
 using Microsoft.Data.SqlClient;
 
@@ -48,7 +49,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
         return rows.Select(Map).ToList();
     }
 
-    public async Task<IReadOnlyList<Finance.Dtos.TrialBalanceDto>> GetTrialBalanceAsync(Guid tenantId, DateTime asOfDate, CancellationToken ct = default)
+    public async Task<IReadOnlyList<TrialBalanceDto>> GetTrialBalanceAsync(Guid tenantId, DateTime asOfDate, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -67,7 +68,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
             ORDER BY a.Code";
 
         var rows = await conn.QueryAsync(sql, new { tenantId, asOfDate });
-        return rows.Select(r => new Finance.Dtos.TrialBalanceDto(
+        return rows.Select(r => new TrialBalanceDto(
             r.AccountId, r.AccountCode, r.AccountName, r.AccountType.ToString(),
             (decimal)r.DebitBalance, (decimal)r.CreditBalance,
             (decimal)r.DebitBalance - (decimal)r.CreditBalance
@@ -90,7 +91,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
         return await conn.ExecuteScalarAsync<decimal>(sql, new { tenantId });
     }
 
-    public async Task<IReadOnlyList<Finance.Dtos.AccountBalanceDto>> GetAccountBalancesAsync(Guid tenantId, DateTime asOfDate, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AccountBalanceDto>> GetAccountBalancesAsync(Guid tenantId, DateTime asOfDate, CancellationToken ct = default)
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
@@ -108,7 +109,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
             HAVING COALESCE(SUM(jel.Amount * CASE WHEN jel.Side = 0 THEN 1 ELSE -1 END), 0) <> 0
             ORDER BY a.Code";
         var rows = await conn.QueryAsync(sql, new { tenantId, asOfDate });
-        return rows.Select(r => new Finance.Dtos.AccountBalanceDto(
+        return rows.Select(r => new AccountBalanceDto(
             r.AccountId, r.AccountCode, r.AccountName, r.AccountType.ToString(), (decimal)r.Balance
         )).ToList();
     }
