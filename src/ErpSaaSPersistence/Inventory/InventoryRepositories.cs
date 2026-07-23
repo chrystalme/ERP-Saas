@@ -13,7 +13,8 @@ public class ProductRepository : DapperRepository<Product>, IProductRepository
 
     protected override Product Map(dynamic r) => new Product(
         r.TenantId, r.Sku, r.Name, r.Description, 
-        (string)r.UnitOfMeasure, r.DefaultReorderPoint, r.DefaultMaxLevel, r.StandardCost)
+        (string)r.UnitOfMeasure, r.DefaultReorderPoint, r.DefaultMaxLevel, 
+        r.StandardCost is DBNull ? null : (decimal?)r.StandardCost)
     {
         Id = r.Id, CreatedAt = r.CreatedAt, UpdatedAt = r.UpdatedAt
     };
@@ -69,7 +70,8 @@ public class StockLevelRepository : DapperRepository<StockLevel>, IStockLevelRep
 
     protected override StockLevel Map(dynamic r) => new StockLevel(
         r.TenantId, r.ProductId, r.WarehouseId, (int)r.Quantity, 
-        r.ReorderPoint, r.MaxLevel, (decimal)r.AverageCost)
+        r.ReorderPoint, r.MaxLevel, 
+        r.AverageCost is DBNull ? 0m : (decimal)r.AverageCost)
     {
         Id = r.Id
     };

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { api } from "@/lib/api";
+import { api, DashboardSummary, RecentActivityItem } from "@/lib/api";
 import {
   AreaChart,
   Area,
@@ -34,13 +34,6 @@ type KPI = {
 type MonthlyPoint = { month: string; revenue: number; expense: number };
 type ExpenseItem = { account: string; type: string };
 type ModuleActivity = { finance: number; inventory: number; procurement: number; hr: number };
-type RecentItem = {
-  type: string;
-  date: string;
-  description: string;
-  reference: string;
-  amount: number | null;
-};
 
 const COLORS = {
   revenue: "#10b981",
@@ -60,12 +53,22 @@ const KPI_CARDS = [
   { key: "pendingLeaveCount", label: "Pending Leaves", icon: "🏖️", color: "#f97316" },
 ] as const;
 
+const MODULE_COLORS = {
+  finance: "#3b82f6",
+  inventory: "#10b981",
+  procurement: "#f59e0b",
+  hr: "#8b5cf6",
+};
+
+const MODULE_LABELS = {
+  finance: "Finance",
+  inventory: "Inventory",
+  procurement: "Procurement",
+  hr: "HR",
+};
+
 export default function DashboardPage() {
-  const [kpis, setKpis] = useState<KPI | null>(null);
-  const [monthlySeries, setMonthlySeries] = useState<MonthlyPoint[]>([]);
-  const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseItem[]>([]);
-  const [moduleActivity, setModuleActivity] = useState<ModuleActivity | null>(null);
-  const [recentActivity, setRecentActivity] = useState<RecentItem[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,14 +77,9 @@ export default function DashboardPage() {
     setError(null);
     try {
       const res = await api.get("/dashboard/summary");
-      setKpis(res.data.kpis);
-      setMonthlySeries(res.data.monthlySeries);
-      setExpenseBreakdown(res.data.expenseBreakdown);
-      setModuleActivity(res.data.moduleActivity);
-      setRecentActivity(res.data.recentActivity);
+      setSummary(res.data);
     } catch (e: any) {
       if (e.response?.status === 401) {
-        // Token missing/expired — send to login.
         if (typeof window !== "undefined") window.location.href = "/login";
         return;
       }
@@ -92,13 +90,25 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    // Redirect to login if not authenticated.
     if (typeof window !== "undefined" && !localStorage.getItem("erp_token")) {
       window.location.href = "/login";
       return;
     }
     fetchSummary();
   }, []);
+
+  const handleActivityClick = (item: RecentActivityItem) => {
+    if (!item.id) return;
+    const routes: Record<string, string> = {
+      JournalEntry: `/finance/journal-entries/${item.id}`,
+      PurchaseOrder: `/procurement/purchase-orders/${item.id}`,
+      LeaveRequest: `/hr/leave-requests/${item.id}`,
+    };
+    const route = routes[item.type];
+    if (route) {
+      window.location.href = route;
+    }
+  };
 
   if (loading) return <LoadingSpinner label="Loading dashboard…" />;
   if (error) return (
@@ -111,24 +121,37 @@ export default function DashboardPage() {
       </div>
     </div>
   );
-  if (!kpis) return <div className="container"><div className="loading-state">No data available.</div></div>;
+  if (!summary) return <div className="container"><div className="loading-state">No data available.</div></div>;
 
-  // Prepare pie chart data from expense accounts (mock amounts for visual)
-  const pieData = expenseBreakdown.map((e, i) => ({
-    name: e.account.split(" ")[0],
-    value: Math.max(1, 100 - i * 15),
-    fullName: e.account,
-  }));
+  const { kpis, monthlySeries, expenseBreakdown, moduleActivity, recentActivity } = summary;
+
+  // Prepare pie chart data from expense accounts
+  const pieData = expenseBreakdown.length > 0
+    ? expenseBreakdown.map((e, i) => ({
+        name: e.account.split(" ")[0],
+        value: Math.max(1, 100 - i * 15),
+        fullName: e.account,
+        color: ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16"][i % 5],
+      }))
+    : [{ name: "No data", value: 1, fullName: "No data", color: "#94a3b8" }];
 
   // Bar chart data from module activity
   const barData = moduleActivity
     ? [
-        { module: "Finance", count: moduleActivity.finance, color: "#3b82f6" },
-        { module: "Inventory", count: moduleActivity.inventory, color: "#10b981" },
-        { module: "Procurement", count: moduleActivity.procurement, color: "#f59e0b" },
-        { module: "HR", count: moduleActivity.hr, color: "#8b5cf6" },
+        { module: "Finance", count: moduleActivity.finance, color: MODULE_COLORS.finance, key: "finance" },
+        { module: "Inventory", count: moduleActivity.inventory, color: MODULE_COLORS.inventory, key: "inventory" },
+        { module: "Procurement", count: moduleActivity.procurement, color: MODULE_COLORS.procurement, key: "procurement" },
+        { module: "HR", count: moduleActivity.hr, color: MODULE_COLORS.hr, key: "hr" },
       ]
     : [];
+
+  const monthlyData = monthlySeries.length > 0
+    ? monthlySeries.map(m => ({
+        month: `${m.year}-${String(m.month).padStart(2, "0")}`,
+        revenue: m.revenue,
+        expense: m.expense,
+      }))
+    : [{ month: "No data", revenue: 0, expense: 0 }];
 
   return (
     <>
@@ -150,7 +173,7 @@ export default function DashboardPage() {
           <div className="chart-card">
             <h3>Revenue vs Expense ({monthlySeries.length} Months)</h3>
             <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={monthlySeries.length ? monthlySeries : [{ month: "No data", revenue: 0, expense: 0 }]}>
+              <AreaChart data={monthlyData} margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={COLORS.revenue} stopOpacity={0.3} />
@@ -167,7 +190,7 @@ export default function DashboardPage() {
                 <Tooltip
                   formatter={(value: any) => [`$${Number(value).toLocaleString()}`, ""]}
                   labelFormatter={(month) => `Month: ${month}`}
-                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }}
+                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}
                 />
                 <Legend />
                 <Area
@@ -197,7 +220,7 @@ export default function DashboardPage() {
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
-                  data={pieData.length ? pieData : [{ name: "No data", value: 1 }]}
+                  data={pieData}
                   cx="50%"
                   cy="50%"
                   innerRadius={60}
@@ -209,12 +232,12 @@ export default function DashboardPage() {
                   labelLine={false}
                 >
                   {pieData.map((_, i) => (
-                    <Cell key={`cell-${i}`} fill={["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16"][i % 5]} />
+                    <Cell key={`cell-${i}`} fill={pieData[i].color} />
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: any) => [`${Number(value)}%`, ""]}
-                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }}
+                  formatter={(value: any) => [String(value), ""]}
+                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}
                 />
                 <Legend />
               </PieChart>
@@ -227,15 +250,16 @@ export default function DashboardPage() {
           <div className="chart-card">
             <h3>Module Activity</h3>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={barData.length ? barData : [{ module: "No data", count: 0, color: "#94a3b8" }]}>
+              <BarChart data={barData.length ? barData : [{ module: "No data", count: 0, color: "#94a3b8", key: "none" }]} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={true} vertical={false} />
-                <XAxis type="category" dataKey="module" stroke="#64748b" fontSize={12} />
-                <YAxis stroke="#64748b" fontSize={12} />
+                <XAxis type="number" stroke="#64748b" fontSize={12} />
+                <YAxis type="category" dataKey="module" stroke="#64748b" fontSize={12} width={80} />
                 <Tooltip
                   formatter={(value: any) => [String(value), ""]}
-                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }}
+                  contentStyle={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}
+                  labelFormatter={(module) => module}
                 />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} >
+                <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={40}>
                   {barData.map((d, i) => <Cell key={`bar-${i}`} fill={d.color} />)}
                 </Bar>
               </BarChart>
@@ -256,15 +280,21 @@ export default function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {recentActivity.map((item, i) => (
-                    <tr key={i}>
-                      <td><span className="badge">{item.type}</span></td>
-                      <td>{new Date(item.date).toLocaleDateString()}</td>
-                      <td>{item.description}</td>
-                      <td>{item.reference}</td>
-                      <td className="amount-col">{item.amount != null ? `$${item.amount.toLocaleString()}` : "—"}</td>
+                  {recentActivity.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="empty-state">No recent activity</td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentActivity.map((item, i) => (
+                      <tr key={i} className="clickable-row" onClick={() => handleActivityClick(item)} style={{ cursor: item.id ? "pointer" : "default" }}>
+                        <td><span className="badge">{item.type}</span></td>
+                        <td>{new Date(item.date).toLocaleDateString()}</td>
+                        <td>{item.description}</td>
+                        <td>{item.reference}</td>
+                        <td className="amount-col">{item.amount != null ? `$${item.amount.toLocaleString()}` : "—"}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -306,14 +336,18 @@ export default function DashboardPage() {
           border-radius: 10px;
           padding: 20px;
           box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+          display: flex;
+          flex-direction: column;
+          min-height: 360px;
         }
         .chart-card h3 { margin: 0 0 16px; font-size: 16px; font-weight: 600; color: #1f2933; }
-        .recent-activity { min-height: 340px; }
-        .table-wrapper { overflow-x: auto; }
+        .recent-activity { min-height: 340px; flex: 1; }
+        .table-wrapper { overflow-x: auto; flex: 1; }
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f1f5f9; }
         th { color: #64748b; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; background: #fafafa; }
         tr:hover td { background: #fafafa; }
+        .clickable-row:hover td { background: #f0f9ff; }
         .badge {
           display: inline-block;
           padding: 2px 8px;
@@ -325,7 +359,7 @@ export default function DashboardPage() {
           color: #3730a3;
         }
         .amount-col { font-family: monospace; font-weight: 600; color: #059669; }
-        .amount-col:contains("—") { color: #94a3b8; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 40px 20px; font-style: italic; }
         @media (max-width: 900px) {
           .charts-row { grid-template-columns: 1fr; }
         }
