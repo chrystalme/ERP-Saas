@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Nav } from "@/components/Nav";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { api, hrApi, Employee, CreateEmployeeDto, Department, CreateDepartmentDto, LeaveRequest, CreateLeaveRequestDto } from "@/lib/api";
 
@@ -227,7 +226,6 @@ export default function HrPage() {
 
   return (
     <>
-      <Nav />
       <div className="container">
         <div className="page-header">
           <h1>Human Resources</h1>

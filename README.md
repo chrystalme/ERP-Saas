@@ -116,19 +116,19 @@ cd frontend && npm install && npm run dev
 
 ---
 
-## Default login (created user)
+## Default login (seeded users)
 
-A demo admin account is seeded in the `ErpSaas` database (tenant: **Demo Tenant**):
+Four demo accounts are seeded in the `ErpSaas` database (tenant: **Demo Tenant**, ID `11111111-1111-1111-1111-111111111111`):
 
-| Field    | Value                                    |
-|----------|------------------------------------------|
-| Username | `admin@erp.test`                         |
-| Password | `Test123!`                               |
-| Role     | `admin`                                  |
-| Tenant   | `11111111-1111-1111-1111-111111111111`   |
+| Email                    | Password          | Role                | Employee ID                            |
+|--------------------------|-------------------|---------------------|----------------------------------------|
+| `finance@erp.test`       | `Finance123!`     | `FinanceAdmin`      | `ab3009c9-2a2b-4b51-8e57-0178da1ac6bc` |
+| `procurement@erp.test`   | `Procurement123!` | `ProcurementManager`| `abf153bd-b10a-4fe0-adff-0205ba3f5cc8` |
+| `employee@erp.test`      | `Employee123!`    | `Employee`          | `858e596b-d898-45da-aa15-02090aa62e09` |
+| `admin@erp.test`         | `Admin123!`       | `Admin`             | _(none)_                               |
 
-If the database was wiped/recreated, re-create this user via `POST /api/auth/register`
-(requires a legal-entity + KYC representative payload), then promote to `admin` in `erp.Users`,
+If the database was wiped/recreated, re-create these users via `POST /api/auth/register`
+(requires a legal-entity + KYC representative payload), then promote to the desired role in `erp.Users`,
 or just register a fresh account at `/register` and log in.
 
 > Note: passwords are stored as PBKDF2-SHA256 hashes (`pbkdf2:<salt>:<hash>`). The plaintext

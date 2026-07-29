@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Nav } from "@/components/Nav";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { api, inventoryApi, Product, CreateProductDto, Warehouse, CreateWarehouseDto } from "@/lib/api";
 
@@ -144,7 +143,6 @@ export default function InventoryPage() {
 
   return (
     <>
-      <Nav />
       <div className="container">
         <div className="page-header">
           <h1>Inventory</h1>

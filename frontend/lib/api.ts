@@ -203,6 +203,18 @@ export interface SupplierCategory {
   isActive: boolean;
 }
 
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  description?: string;
+  unitOfMeasure: string;
+  standardCost: number;
+  averageCost: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface CreateSupplierDto {
   name: string;
   contactEmail?: string;

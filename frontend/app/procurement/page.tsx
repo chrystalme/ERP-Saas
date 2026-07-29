@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Nav } from "@/components/Nav";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { api, procurementApi, inventoryApi, Supplier, CreateSupplierDto, SupplierCategory, CreateSupplierCategoryDto, PurchaseOrder, CreatePurchaseOrderDto, CreatePurchaseOrderLineDto, Product } from "@/lib/api";
+import { api, procurementApi, Supplier, CreateSupplierDto, SupplierCategory, Product, CreateSupplierCategoryDto, PurchaseOrder, CreatePurchaseOrderDto, inventoryApi, CreatePurchaseOrderLineDto } from '@/lib/api';
 import { useAuth } from "@/components/AuthProvider";
 
 export default function ProcurementPage() {
@@ -228,7 +227,6 @@ export default function ProcurementPage() {
 
   return (
     <>
-      <Nav />
       <div className="container">
         <div className="page-header">
           <h1>Procurement</h1>
