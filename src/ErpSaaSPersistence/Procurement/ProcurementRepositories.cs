@@ -35,6 +35,22 @@ public class SupplierCategoryRepository : DapperRepository<SupplierCategory>, IS
             "SELECT * FROM erp.SupplierCategories WHERE TenantId = @tenantId ORDER BY DisplayOrder, Name", new { tenantId });
         return rows.Select(Map).ToList();
     }
+
+    public async Task<SupplierCategory> CreateAsync(Guid tenantId, string name, Guid? parentCategoryId, CancellationToken ct = default)
+    {
+        var category = new SupplierCategory(tenantId, name, null, parentCategoryId, 0);
+        await AddAsync(category, ct);
+        return category;
+    }
+
+    public async Task<SupplierCategory> UpdateAsync(Guid tenantId, Guid id, string name, Guid? parentCategoryId, CancellationToken ct = default)
+    {
+        var category = await GetByIdAsync(id, tenantId, ct)
+            ?? throw new KeyNotFoundException("Supplier category not found for tenant.");
+        category.Update(name, null, parentCategoryId, 0);
+        await UpdateAsync(category, ct);
+        return category;
+    }
 }
 
 public class SupplierRepository : DapperRepository<Supplier>, ISupplierRepository
@@ -78,10 +94,15 @@ public class SupplierRepository : DapperRepository<Supplier>, ISupplierRepositor
                 SUM(CASE WHEN po.Status = 2 AND po.ExpectedReceiptDate IS NOT NULL AND po.ExpectedReceiptDate >= po.OrderDate THEN 1 ELSE 0 END) as OnTimeReceipts,
                 SUM(CASE WHEN po.Status = 2 AND po.ExpectedReceiptDate IS NOT NULL AND po.ExpectedReceiptDate < po.OrderDate THEN 1 ELSE 0 END) as LateReceipts,
                 AVG(CASE WHEN po.Status = 2 AND po.ExpectedReceiptDate IS NOT NULL THEN DATEDIFF(day, po.OrderDate, po.ExpectedReceiptDate) END) as AvgLeadTimeDays,
-                SUM(CASE WHEN po.Status = 2 THEN po.Total * po.ExchangeRate ELSE 0 END) as TotalSpend
+                COALESCE(SUM(po_lines.TotalLineAmount * po.ExchangeRate), 0) as TotalSpend
             FROM erp.Suppliers s
             LEFT JOIN erp.SupplierCategories c ON s.CategoryId = c.Id
             LEFT JOIN erp.PurchaseOrders po ON po.SupplierId = s.Id
+            LEFT JOIN (
+                SELECT PurchaseOrderId, SUM(Quantity * UnitPrice) as TotalLineAmount
+                FROM erp.PurchaseOrderLines
+                GROUP BY PurchaseOrderId
+            ) po_lines ON po_lines.PurchaseOrderId = po.Id
             WHERE s.TenantId = @tenantId
             GROUP BY s.Id, s.Name, s.CategoryId, c.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId });
@@ -172,12 +193,13 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
-            SELECT po.Id as PoId, po.PoNumber, s.Name as SupplierName, po.OrderDate, po.Total, po.CurrencyCode, COUNT(pol.Id) as LineCount
+            SELECT po.Id as PoId, po.PoNumber, s.Name as SupplierName, po.OrderDate, 
+                   SUM(pol.Quantity * pol.UnitPrice) as Total, po.CurrencyCode, COUNT(pol.Id) as LineCount
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
             LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
             WHERE po.TenantId = @tenantId AND po.Status = 0
-            GROUP BY po.Id, po.PoNumber, s.Name, po.OrderDate, po.Total, po.CurrencyCode";
+            GROUP BY po.Id, po.PoNumber, s.Name, po.OrderDate, po.CurrencyCode";
         var rows = await conn.QueryAsync(sql, new { tenantId });
         return rows.Select(r => new DraftPoDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, (decimal)r.Total, (string)r.CurrencyCode, (int)r.LineCount
@@ -188,11 +210,14 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
-            SELECT po.Id as PoId, po.PoNumber, s.Name as SupplierName, po.OrderDate, po.ExpectedReceiptDate, po.Total as TotalAmount, po.CurrencyCode,
+            SELECT po.Id as PoId, po.PoNumber, s.Name as SupplierName, po.OrderDate, po.ExpectedReceiptDate, 
+                   SUM(pol.Quantity * pol.UnitPrice) as TotalAmount, po.CurrencyCode,
                    DATEDIFF(day, po.OrderDate, SYSUTCDATETIME()) as DaysSinceApproved
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
-            WHERE po.TenantId = @tenantId AND po.Status = 1";
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
+            WHERE po.TenantId = @tenantId AND po.Status = 1
+            GROUP BY po.Id, po.PoNumber, s.Name, po.OrderDate, po.ExpectedReceiptDate, po.CurrencyCode";
         var rows = await conn.QueryAsync(sql, new { tenantId });
         return rows.Select(r => new ApprovedNotReceivedDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, r.ExpectedReceiptDate, (decimal)r.TotalAmount, (string)r.CurrencyCode, (int)r.DaysSinceApproved
@@ -204,11 +229,13 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
             SELECT po.Id as PoId, po.PoNumber, s.Name as SupplierName, po.OrderDate, po.ExpectedReceiptDate, 
-                   po.Total as TotalAmount, po.CurrencyCode,
+                   SUM(pol.Quantity * pol.UnitPrice) as TotalAmount, po.CurrencyCode,
                    DATEDIFF(day, po.ExpectedReceiptDate, SYSUTCDATETIME()) as DaysOverdue
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
-            WHERE po.TenantId = @tenantId AND po.Status = 1 AND po.ExpectedReceiptDate IS NOT NULL AND po.ExpectedReceiptDate < SYSUTCDATETIME()";
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
+            WHERE po.TenantId = @tenantId AND po.Status = 1 AND po.ExpectedReceiptDate IS NOT NULL AND po.ExpectedReceiptDate < SYSUTCDATETIME()
+            GROUP BY po.Id, po.PoNumber, s.Name, po.OrderDate, po.ExpectedReceiptDate, po.CurrencyCode";
         var rows = await conn.QueryAsync(sql, new { tenantId });
         return rows.Select(r => new OverdueReceiptDto(
             r.PoId, r.PoNumber, r.SupplierName, r.OrderDate, r.ExpectedReceiptDate, (int)r.DaysOverdue, (decimal)r.TotalAmount, (string)r.CurrencyCode
@@ -219,9 +246,10 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
-            SELECT COALESCE(SUM(Total * ExchangeRate), 0) 
-            FROM erp.PurchaseOrders 
-            WHERE TenantId = @tenantId AND Status = 1";
+            SELECT COALESCE(SUM(pol.Quantity * pol.UnitPrice * po.ExchangeRate), 0) 
+            FROM erp.PurchaseOrders po
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
+            WHERE po.TenantId = @tenantId AND po.Status = 1";
         return await conn.ExecuteScalarAsync<decimal>(sql, new { tenantId });
     }
 
@@ -230,11 +258,12 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
             SELECT c.Id as CategoryId, c.Name as CategoryName,
-                   SUM(po.Total * po.ExchangeRate) as TotalSpend,
+                   SUM(pol.Quantity * pol.UnitPrice * po.ExchangeRate) as TotalSpend,
                    COUNT(DISTINCT po.Id) as POCount
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
             LEFT JOIN erp.SupplierCategories c ON s.CategoryId = c.Id
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
             WHERE po.TenantId = @tenantId AND po.Status IN (1, 2)
             GROUP BY c.Id, c.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId });
@@ -252,9 +281,10 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
             SELECT YEAR(po.OrderDate) as Year, MONTH(po.OrderDate) as Month,
-                   SUM(po.Total * po.ExchangeRate) as TotalSpend,
+                   SUM(pol.Quantity * pol.UnitPrice * po.ExchangeRate) as TotalSpend,
                    COUNT(DISTINCT po.Id) as POCount
             FROM erp.PurchaseOrders po
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
             WHERE po.TenantId = @tenantId AND po.Status IN (1, 2) 
               AND po.OrderDate >= DATEADD(month, -@months, SYSUTCDATETIME())
             GROUP BY YEAR(po.OrderDate), MONTH(po.OrderDate)
@@ -271,9 +301,12 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         var sql = @"
             SELECT po.Id as PoId, po.PoNumber, 
                    CASE WHEN po.Status = 0 THEN 'Created' WHEN po.Status = 1 THEN 'Approved' WHEN po.Status = 2 THEN 'Received' ELSE 'Cancelled' END as Type,
-                   po.OrderDate as Date, po.Status, po.Total as Amount, po.CurrencyCode
+                   po.OrderDate as Date, po.Status,
+                   SUM(pol.Quantity * pol.UnitPrice) as Amount, po.CurrencyCode
             FROM erp.PurchaseOrders po
+            LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
             WHERE po.TenantId = @tenantId
+            GROUP BY po.Id, po.PoNumber, po.Status, po.OrderDate, po.CurrencyCode
             ORDER BY po.CreatedAt DESC
             LIMIT @limit";
         var rows = await conn.QueryAsync(sql, new { tenantId, limit });

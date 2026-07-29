@@ -1,4 +1,6 @@
-import { AuthProvider } from "@/lib/auth";
+import { AuthProvider } from "@/components/AuthProvider";
+import { ReduxProvider } from "@/components/ReduxProvider";
+import { Sidebar } from "@/components/Sidebar";
 import "./globals.css";
 
 export const metadata = {
@@ -10,7 +12,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <ReduxProvider>
+          <AuthProvider>
+            <Sidebar />
+            <main>{children}</main>
+          </AuthProvider>
+        </ReduxProvider>
       </body>
     </html>
   );

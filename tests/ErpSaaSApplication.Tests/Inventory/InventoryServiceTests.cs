@@ -64,7 +64,7 @@ public class InventoryServiceTests
         var level = new StockLevel(Tenant, p, w, 0);
         _stock.Setup(r => r.GetAsync(Tenant, p, w, It.IsAny<CancellationToken>())).ReturnsAsync(level);
 
-        await _svc.ReceiveStockAsync(Tenant, p, w, 12, "PO-1");
+        await _svc.ReceiveStockAsync(Tenant, p, w, 12, 10m, "PO-1");
 
         Assert.Equal(12, level.Quantity);
     }
@@ -80,7 +80,7 @@ public class InventoryServiceTests
         _stock.Setup(r => r.GetAsync(Tenant, p, w1, It.IsAny<CancellationToken>())).ReturnsAsync(l1);
         _stock.Setup(r => r.GetAsync(Tenant, p, w2, It.IsAny<CancellationToken>())).ReturnsAsync(l2);
 
-        await _svc.ReceiveStockAsync(Tenant, p, w1, 10, "seed");
+        await _svc.ReceiveStockAsync(Tenant, p, w1, 10, 10m, "seed");
         await _svc.TransferStockAsync(Tenant, p, w1, w2, 4, CancellationToken.None);
 
         Assert.Equal(6, l1.Quantity);

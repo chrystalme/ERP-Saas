@@ -26,6 +26,10 @@ services:
       dockerfile: Dockerfile.api
     environment:
       ConnectionStrings__SqlServer: 'Server=sqlserver,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;'
+      Jwt__Key: 'REPLACE_WITH_LOCAL_JWT_KEY_AT_LEAST_32_CHARS'
+      Jwt__Issuer: 'ErpSaas'
+      Jwt__Audience: 'ErpSaasClients'
+      Jwt__ExpiryMinutes: '60'
       ASPNETCORE_ENVIRONMENT: 'Development'
       ASPNETCORE_URLS: 'http://0.0.0.0:5173'
     ports:

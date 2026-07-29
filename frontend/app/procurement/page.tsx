@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { api, procurementApi, inventoryApi, Supplier, CreateSupplierDto, SupplierCategory, CreateSupplierCategoryDto, PurchaseOrder, CreatePurchaseOrderDto, CreatePurchaseOrderLineDto, Product } from "@/lib/api";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function ProcurementPage() {
+  const { user, hasRole } = useAuth();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [categories, setCategories] = useState<SupplierCategory[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -162,7 +164,12 @@ export default function ProcurementPage() {
     } else if (activeTab === "categories") {
       setCategoryFormData(prev => ({ ...prev, [name]: value }));
     } else {
-      setPoFormData(prev => ({ ...prev, [name]: value }));
+      // Handle numeric fields in PO form
+      if (name === "exchangeRate") {
+        setPoFormData(prev => ({ ...prev, [name]: Number(value) }));
+      } else {
+        setPoFormData(prev => ({ ...prev, [name]: value }));
+      }
     }
     if (formErrors[name]) {
       setFormErrors(prev => {
@@ -235,17 +242,17 @@ export default function ProcurementPage() {
             <button className={activeTab === "purchase-orders" ? "btn-secondary active" : "btn-secondary"} onClick={() => setActiveTab("purchase-orders")}>
               Purchase Orders
             </button>
-            {activeTab === "suppliers" && (
+            {activeTab === "suppliers" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowSupplierForm(!showSupplierForm)}>
                 {showSupplierForm ? "Cancel" : "Add Supplier"}
               </button>
             )}
-            {activeTab === "categories" && (
+            {activeTab === "categories" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowCategoryForm(!showCategoryForm)}>
                 {showCategoryForm ? "Cancel" : "Add Category"}
               </button>
             )}
-            {activeTab === "purchase-orders" && (
+            {activeTab === "purchase-orders" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowPoForm(!showPoForm)}>
                 {showPoForm ? "Cancel" : "Add Purchase Order"}
               </button>
@@ -419,7 +426,7 @@ export default function ProcurementPage() {
                     min="0.0001"
                     placeholder="1.0000"
                     value={poFormData.exchangeRate}
-                    onChange={(e) => handleChange({ ...e, target: { ...e.target, value: Number(e.target.value) } })}
+                    onChange={handleChange}
                     disabled={submitting}
                   />
                   {formErrors.exchangeRate && <span className="error-text">{formErrors.exchangeRate}</span>}

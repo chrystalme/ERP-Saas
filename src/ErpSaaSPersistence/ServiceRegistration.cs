@@ -5,33 +5,26 @@ using ErpSaaSApplication.Procurement;
 using ErpSaaSPersistence.Auth;
 using ErpSaaSPersistence.Finance;
 using ErpSaaSPersistence.Hr;
-using ErpSaaSPersistence.Inventory;
 using ErpSaaSPersistence.InMemory;
+using ErpSaaSPersistence.Inventory;
 using ErpSaaSPersistence.Procurement;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ErpSaaSPersistence;
 
-/// <summary>
-/// Wires persistence-layer implementations into DI. When ERP_USE_INMEMORY=1
-/// (dev mode, no SQL Server available) it registers in-memory repositories;
-/// otherwise it registers the Dapper/SQL Server repositories.
-/// </summary>
-public static class PersistenceRegistration
+public static class ServiceRegistration
 {
     public static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
     {
-        var useInMemory = string.Equals(
-            Environment.GetEnvironmentVariable("ERP_USE_INMEMORY"),
-            "1", StringComparison.Ordinal);
-
-        if (useInMemory)
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddSingleton<IAuthStore, InMemoryAuthStore>();
             // Static backing store means each resolved instance shares state.
             services.AddScoped<IAccountRepository, InMemoryAccountRepository>();
             services.AddScoped<IJournalEntryRepository, InMemoryJournalEntryRepository>();
             services.AddScoped<IInvoiceRepository, InMemoryInvoiceRepository>();
+            services.AddScoped<IExpenseClaimRepository, InMemoryExpenseClaimRepository>();
             services.AddScoped<IProductRepository, InMemoryProductRepository>();
             services.AddScoped<IWarehouseRepository, InMemoryWarehouseRepository>();
             services.AddScoped<IStockLevelRepository, InMemoryStockLevelRepository>();
@@ -52,6 +45,7 @@ public static class PersistenceRegistration
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<IExpenseClaimRepository, ExpenseClaimRepository>();
         // Inventory
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IWarehouseRepository, WarehouseRepository>();
@@ -66,6 +60,14 @@ public static class PersistenceRegistration
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<IPayrollRunRepository, PayrollRunRepository>();
+
+        // Application Services
+        services.AddScoped<FinanceService>();
+        services.AddScoped<InventoryService>();
+        services.AddScoped<ProcurementService>();
+        services.AddScoped<HrService>();
+        services.AddScoped<ExpenseClaimService>();
+
         return services;
     }
 }

@@ -1,4 +1,4 @@
-namespace ErpSaaSPersistence.Auth;
+using ErpSaaSPersistence.Auth;
 
 /// <summary>
 /// KYC details captured at registration (one per business tenant).
@@ -24,7 +24,7 @@ public record KycInput(
 /// </summary>
 public interface IAuthStore
 {
-    Task<(Guid userId, Guid tenantId, string username, string role)?> ValidateLoginAsync(string username, string password);
-    Task<(Guid userId, Guid tenantId, string username, string role)> RegisterAsync(
+    Task<(Guid userId, Guid tenantId, string username, string role, Guid? employeeId)?> ValidateLoginAsync(string username, string password);
+    Task<(Guid userId, Guid tenantId, string username, string role, Guid? employeeId)> RegisterAsync(
         string email, string password, KycInput kyc);
 }

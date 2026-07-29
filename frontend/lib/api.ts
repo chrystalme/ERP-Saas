@@ -334,6 +334,78 @@ export interface ReviewLeaveRequestDto {
   reviewedBy: string;
 }
 
+export interface ExpenseClaim {
+  id: string;
+  claimNumber: string;
+  employeeId: string;
+  employeeName: string;
+  claimDate: string;
+  description: string;
+  totalAmount: number;
+  currencyCode: string;
+  exchangeRate: number;
+  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Paid";
+  approvedById?: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  rejectionReason?: string;
+  createdAt: string;
+  updatedAt?: string;
+  lines: ExpenseClaimLine[];
+}
+
+export interface ExpenseClaimLine {
+  id: string;
+  expenseAccountId: string;
+  expenseAccountCode: string;
+  expenseAccountName: string;
+  expenseDate: string;
+  description: string;
+  amount: number;
+  currencyCode: string;
+  exchangeRate: number;
+  amountBaseCurrency: number;
+  receiptReference?: string;
+}
+
+export interface CreateExpenseClaimDto {
+  employeeId: string;
+  claimDate: string;
+  description: string;
+  currencyCode: string;
+  exchangeRate: number;
+}
+
+export interface UpdateExpenseClaimDto {
+  employeeId: string;
+  claimDate: string;
+  description: string;
+  currencyCode: string;
+  exchangeRate: number;
+}
+
+export interface AddExpenseClaimLineDto {
+  expenseAccountId: string;
+  expenseDate: string;
+  description: string;
+  amount: number;
+  currencyCode: string;
+  exchangeRate: number;
+  receiptReference?: string;
+}
+
+export interface ExpenseClaimSummaryDto {
+  totalClaims: number;
+  pendingApproval: number;
+  totalPendingAmount: number;
+  totalApprovedAmount: number;
+  totalPaidAmount: number;
+}
+
+export interface AskForDetailsDto {
+  detailsRequest: string;
+}
+
 export interface HrDashboardDto {
   totalEmployees: number;
   totalDepartments: number;
@@ -351,6 +423,19 @@ export const financeApi = {
   postJournalEntry: (dto: PostJournalEntryDto) => api.post("/finance/journal-entries/post", dto),
   getMonthlyAggregates: () => api.get<MonthlyAggregate[]>("/finance/monthly-aggregates"),
   getDashboardSummary: () => api.get<DashboardSummary>("/dashboard/summary"),
+  // Expense Claims
+  listExpenseClaims: (status?: string) => api.get<ExpenseClaim[]>("/finance/expense-claims", { params: { status } }),
+  getExpenseClaim: (id: string) => api.get<ExpenseClaim>(`/finance/expense-claims/${id}`),
+  updateExpenseClaim: (id: string, dto: UpdateExpenseClaimDto) => api.put<ExpenseClaim>(`/finance/expense-claims/${id}`, dto),
+  createExpenseClaim: (dto: CreateExpenseClaimDto) => api.post<ExpenseClaim>("/finance/expense-claims", dto),
+  addExpenseClaimLine: (claimId: string, dto: AddExpenseClaimLineDto) => api.post<ExpenseClaimLine>(`/finance/expense-claims/${claimId}/lines`, dto),
+  submitExpenseClaim: (id: string) => api.post<ExpenseClaim>(`/finance/expense-claims/${id}/submit`),
+  approveExpenseClaim: (id: string) => api.post<ExpenseClaim>(`/finance/expense-claims/${id}/approve`),
+  rejectExpenseClaim: (id: string, reason: string) => api.post<ExpenseClaim>(`/finance/expense-claims/${id}/reject`, { reason }),
+  askForDetails: (id: string, detailsRequest: string) => api.post<ExpenseClaim>(`/finance/expense-claims/${id}/ask-details`, { detailsRequest }),
+  payExpenseClaim: (id: string) => api.post<ExpenseClaim>(`/finance/expense-claims/${id}/pay`),
+  getExpenseClaimsSummary: () => api.get<ExpenseClaimSummaryDto>("/finance/expense-claims/summary"),
+  getMyExpenseClaims: () => api.get<ExpenseClaim[]>("/finance/expense-claims/employee"),
 };
 
 export const inventoryApi = {

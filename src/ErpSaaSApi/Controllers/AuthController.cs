@@ -37,7 +37,7 @@ public class AuthController : ControllerBase
         bool AcceptedTerms);
 
     public record LoginRequest(string Email, string Password);
-    public record TokenResponse(string Token, Guid TenantId, string Email, string Role);
+    public record TokenResponse(string Token, Guid TenantId, string Email, string Role, Guid? EmployeeId);
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest req, CancellationToken ct)
@@ -76,7 +76,7 @@ public class AuthController : ControllerBase
             IsPep: req.IsPep,
             AcceptedTerms: req.AcceptedTerms);
 
-        (Guid userId, Guid tenantId, string email, string role) record;
+        (Guid userId, Guid tenantId, string email, string role, Guid? employeeId) record;
         try
         {
             record = await _auth.RegisterAsync(req.Email.Trim(), req.Password, kyc);
@@ -86,8 +86,8 @@ public class AuthController : ControllerBase
             return Conflict(new { error = "An account with this email already exists." });
         }
 
-        var token = _jwt.CreateToken(record.userId, record.tenantId, record.email, record.role);
-        return Ok(new TokenResponse(token, record.tenantId, record.email, record.role));
+        var token = _jwt.CreateToken(record.userId, record.tenantId, record.email, record.role, record.employeeId);
+        return Ok(new TokenResponse(token, record.tenantId, record.email, record.role, record.employeeId));
     }
 
     [HttpPost("login")]
@@ -97,8 +97,8 @@ public class AuthController : ControllerBase
         if (record is null)
             return Unauthorized(new { error = "Invalid credentials." });
 
-        var token = _jwt.CreateToken(record.Value.userId, record.Value.tenantId, record.Value.username, record.Value.role);
-        return Ok(new TokenResponse(token, record.Value.tenantId, record.Value.username, record.Value.role));
+        var token = _jwt.CreateToken(record.Value.userId, record.Value.tenantId, record.Value.username, record.Value.role, record.Value.employeeId);
+        return Ok(new TokenResponse(token, record.Value.tenantId, record.Value.username, record.Value.role, record.Value.employeeId));
     }
 
     private static bool IsValidEmail(string email)

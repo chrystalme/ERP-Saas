@@ -6,64 +6,61 @@ using ErpSaaSApplication.Inventory;
 using ErpSaaSApplication.Inventory.Dtos;
 using ErpSaaSApplication.Procurement;
 using ErpSaaSApplication.Procurement.Dtos;
-using ErpSaaSPersistence.Auth;
-using ErpSaaSPersistence.Finance;
-using ErpSaaSPersistence.Hr;
-using ErpSaaSPersistence.Inventory;
-using ErpSaaSPersistence.Procurement;
 using ErpSaaSDomain.Finance;
 using ErpSaaSDomain.Hr;
 using ErpSaaSDomain.Inventory;
 using ErpSaaSDomain.Procurement;
+using ErpSaaSPersistence.Finance;
+using ErpSaaSPersistence.Hr;
+using ErpSaaSPersistence.Inventory;
+using ErpSaaSPersistence.Procurement;
 using Microsoft.Data.SqlClient;
 using System.Data;
 
 namespace ErpSaaSPersistence;
 
 /// <summary>
-/// Idempotent demo/seed data for local dev and integration tests.
-/// Generates a realistic volume of records (~1000+) with historical dates
-/// spread across 18 months so dashboard charts show real trends.
-/// All inserts are guarded on existing codes/numbers, so re-running is safe.
+/// Seeds demo data for the ERP SaaS application. Runs idempotently on startup.
 /// </summary>
 public static class SeedData
 {
-    public const string DemoTenantName = "Demo Tenant";
-    public static readonly Guid DemoTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-
-    // Volume targets
     private const int TargetProducts = 120;
-    private const int TargetWarehouses = 5;
     private const int TargetSuppliers = 40;
-    private const int TargetPurchaseOrders = 150;
-    private const int TargetJournalEntries = 180; // ~18 months x 10
     private const int TargetEmployees = 80;
-    private const int TargetDepartments = 10;
     private const int TargetLeaveRequests = 120;
+    private const int TargetPurchaseOrders = 150;
     private const int TargetStockMovements = 150;
     private const int HistoryMonths = 18;
 
-    public static async Task RunAsync(IDbConnectionFactory db, CancellationToken ct = default)
-    {
-        await using var conn = await db.CreateConnectionAsync(ct);
+    private static readonly Guid DemoTenantId = new("11111111-1111-1111-1111-111111111111");
+    private const string DemoTenantName = "Demo Corp";
 
+    public static async Task RunAsync(IDbConnectionFactory dbFactory, CancellationToken ct = default)
+    {
+        await using var conn = await dbFactory.CreateConnectionAsync(ct);
+        
+        // Ensure demo tenant exists
         await conn.ExecuteAsync(
             "IF NOT EXISTS (SELECT 1 FROM erp.Tenants WHERE Id = @id) INSERT INTO erp.Tenants (Id, Name, CreatedAt) VALUES (@id, @name, SYSUTCDATETIME())",
             new { id = DemoTenantId, name = DemoTenantName });
 
-        // Seed admin user for demo tenant (matches DevFill SAMPLE_LOGIN)
-        await SeedDemoAdminUser(conn, ct);
-
+        var db = dbFactory;
         var finance = new FinanceService(
-            new AccountRepository(db), new JournalEntryRepository(db), new InvoiceRepository(db));
+            new ErpSaaSPersistence.Finance.AccountRepository(db), new ErpSaaSPersistence.Finance.JournalEntryRepository(db), new ErpSaaSPersistence.Finance.InvoiceRepository(db));
         var inventory = new InventoryService(
-            new ProductRepository(db), new WarehouseRepository(db),
-            new StockLevelRepository(db), new StockMovementRepository(db));
+            new ErpSaaSPersistence.Inventory.ProductRepository(db), new ErpSaaSPersistence.Inventory.WarehouseRepository(db),
+            new ErpSaaSPersistence.Inventory.StockLevelRepository(db), new ErpSaaSPersistence.Inventory.StockMovementRepository(db));
         var procurement = new ProcurementService(
-            new SupplierRepository(db), new PurchaseOrderRepository(db), new SupplierCategoryRepository(db), inventory, finance);
+            new ErpSaaSPersistence.Procurement.SupplierRepository(db), new ErpSaaSPersistence.Procurement.PurchaseOrderRepository(db), new ErpSaaSPersistence.Procurement.SupplierCategoryRepository(db), inventory, finance);
         var hr = new HrService(
-            new DepartmentRepository(db), new EmployeeRepository(db),
-            new LeaveRequestRepository(db), new PayrollRunRepository(db));
+            new ErpSaaSPersistence.Hr.DepartmentRepository(db), new ErpSaaSPersistence.Hr.EmployeeRepository(db),
+            new ErpSaaSPersistence.Hr.LeaveRequestRepository(db), new ErpSaaSPersistence.Hr.PayrollRunRepository(db));
+
+        var expenseClaims = new ExpenseClaimService(
+            new ErpSaaSPersistence.Finance.ExpenseClaimRepository(db),
+            new ErpSaaSPersistence.Finance.AccountRepository(db),
+            new ErpSaaSPersistence.Hr.EmployeeRepository(db),
+            new ErpSaaSPersistence.Finance.JournalEntryRepository(db));
 
         var t = DemoTenantId;
         var now = DateTime.UtcNow;
@@ -108,6 +105,8 @@ public static class SeedData
         var utilities = accounts.First(a => a.Code == "5400");
         var supplies = accounts.First(a => a.Code == "5500");
         var ap = accounts.First(a => a.Code == "2000");
+        
+        var expenseAccounts = accounts.Where(a => a.Type == AccountType.Expense).ToList();
 
         // ---- 2. Warehouses (5) ----
         var warehouseDefs = new (string code, string name, string loc)[]
@@ -187,6 +186,9 @@ public static class SeedData
             catch { /* exists */ }
         }
         var employees = await hr.ListEmployeesAsync(t, ct);
+
+        // ---- Seed demo users (after employees exist so we can link EmployeeId) ----
+        await SeedDemoUsers(conn, ct);
 
         // ---- 7. Leave requests (120) ----
         for (int i = 0; i < TargetLeaveRequests; i++)
@@ -297,10 +299,74 @@ public static class SeedData
             var d = new DateTime(now.Year, now.Month, 1).AddMonths(-m);
             try { await hr.RunPayrollAsync(t, d.Month, d.Year, ct); } catch { /* exists */ }
         }
+
+        // ---- 12. Expense Claims (50) ----
+        var seededExpenseAccounts = accounts.Where(a => a.Type == AccountType.Expense).ToList();
+        for (int i = 0; i < 50; i++)
+        {
+            var emp = employees[rnd.Next(employees.Count)];
+            var claimDate = now.AddDays(-rnd.Next(0, 300));
+            var claimNumber = $"EXP-{claimDate:yyyyMM}-{i+1:D4}";
+            var claimDto = new CreateExpenseClaimDto(emp.Id, claimDate, $"Business expense: {ExpenseReason(rnd)}", "USD", 1.0m);
+          
+            var claim = await SafeExpenseClaim(expenseClaims, t, claimDto, ct, claimNumber);
+          
+            if (claim != null)
+            {
+                // Add 1-3 lines per claim
+                var lineCount = rnd.Next(1, 4);
+                for (int l = 0; l < lineCount; l++)
+                {
+                    var expenseAcct = seededExpenseAccounts[rnd.Next(seededExpenseAccounts.Count)];
+                    var expenseDate = claimDate.AddDays(-rnd.Next(0, 30));
+                    var amount = 50m + rnd.Next(0, 500);
+                    try
+                    {
+                        var lineDto = new AddExpenseClaimLineDto(expenseAcct.Id, expenseDate, ExpenseLineDesc(rnd), amount, "USD", 1.0m, null);
+                        await expenseClaims.AddLineAsync(t, claim.Id, lineDto, ct);
+                    }
+                    catch { /* skip duplicate */ }
+                }
+    
+                // Randomly submit ~70%
+                if (rnd.Next(0, 100) < 70)
+                {
+                    try { await expenseClaims.SubmitAsync(t, claim.Id, ct); } catch { }
+            
+                    // Randomly approve ~50% of submitted
+                    if (rnd.Next(0, 100) < 50)
+                    {
+                        try { await expenseClaims.ApproveAsync(t, claim.Id, employees[rnd.Next(employees.Count)].Id, ct); } catch { }
+                
+                        // Randomly pay ~30% of approved
+                        if (rnd.Next(0, 100) < 30)
+                        {
+                            try { await expenseClaims.PayAsync(t, claim.Id, ct); } catch { }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static string LeaveReason(Random rnd) =>
         new[] { "Vacation", "Sick leave", "Personal day", "Family event", "Medical appointment", "Conference", "Moving house", "Wedding" }[rnd.Next(8)];
+
+    private static string ExpenseReason(Random rnd) =>
+        new[] { "Client dinner", "Travel to conference", "Office supplies", "Team lunch", "Software license", "Training materials", "Taxi fare", "Hotel stay" }[rnd.Next(8)];
+
+    private static string ExpenseLineDesc(Random rnd) =>
+        new[] { "Taxi to airport", "Hotel 2 nights", "Meals with client", "Conference registration", "Office supplies", "Software subscription", "Training book", "Parking fees" }[rnd.Next(8)];
+
+    private static async Task<ExpenseClaimDto?> SafeExpenseClaim(
+            ExpenseClaimService svc, Guid tenantId, CreateExpenseClaimDto dto, CancellationToken ct, string claimNumber)
+        {
+            try 
+            { 
+                return await svc.CreateAsync(tenantId, dto, ct); 
+            }
+            catch { return null; }
+        }
 
     private static async Task UpdateEmployeeDepartment(IDbConnectionFactory db, Guid tenantId, Guid empId, Guid deptId, CancellationToken ct)
     {
@@ -323,42 +389,111 @@ public static class SeedData
         try { await svc.CreateAccountAsync(t, code, name, type); }
         catch (InvalidOperationException) { /* already exists */ }
     }
-    private static async Task SafeProduct(InventoryService svc, Guid t, string sku, string name, string unitOfMeasure = "EA", int? defaultReorderPoint = null, int? defaultMaxLevel = null)
-    {
-        try { await svc.CreateProductAsync(t, sku, name, "Seeded demo product", unitOfMeasure, defaultReorderPoint, defaultMaxLevel); }
-        catch { /* exists */ }
-    }
-    private static async Task SafeWarehouse(InventoryService svc, Guid t, string code, string name, string? loc)
+
+    private static async Task SafeWarehouse(InventoryService svc, Guid t, string code, string name, string loc)
     {
         try { await svc.CreateWarehouseAsync(t, code, name, loc); }
-        catch { /* exists */ }
+        catch (InvalidOperationException) { /* already exists */ }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627) { /* unique constraint violation */ }
     }
+
+    private static async Task SafeProduct(InventoryService svc, Guid t, string sku, string name, string uom, decimal stdCost, decimal avgCost)
+    {
+        try { await svc.CreateProductAsync(t, sku, name, null, uom, null, null); }
+        catch (InvalidOperationException) { /* already exists */ }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627) { /* unique constraint violation */ }
+    }
+
     private static async Task SafeSupplier(ProcurementService svc, Guid t, string name, string email)
     {
         try { await svc.CreateSupplierAsync(t, name, email, null); }
-        catch { /* exists */ }
+        catch (InvalidOperationException) { /* already exists */ }
     }
+
     private static async Task SafeDepartment(HrService svc, Guid t, string name)
     {
         try { await svc.CreateDepartmentAsync(t, name); }
-        catch { /* exists */ }
+        catch (InvalidOperationException) { /* already exists */ }
     }
 
-    private static async Task SeedDemoAdminUser(IDbConnection db, CancellationToken ct)
+    private static async Task SeedDemoUsers(SqlConnection conn, CancellationToken ct)
     {
-        // Matches DevFill.SAMPLE_LOGIN: admin@erp.test / Admin123!
-        const string adminEmail = "admin@erp.test";
-        const string adminPassword = "Admin123!";
+        // First, ensure we have some employees to link to
+        var employeeIds = (await conn.QueryAsync<Guid>(
+            "SELECT Id FROM erp.Employees WHERE TenantId = @tenantId", 
+            new { tenantId = DemoTenantId })).ToList();
 
-        var exists = await db.ExecuteScalarAsync<int>(
-            "SELECT COUNT(1) FROM erp.Users WHERE TenantId = @t AND Username = @u",
-            new { t = DemoTenantId, u = adminEmail });
-        if (exists > 0) return;
+        Guid? financeAdminEmployeeId = employeeIds.Count > 0 ? employeeIds[0] : null;
+        Guid? procurementManagerEmployeeId = employeeIds.Count > 1 ? employeeIds[1] : financeAdminEmployeeId;
+        Guid? employeeEmployeeId = employeeIds.Count > 2 ? employeeIds[2] : financeAdminEmployeeId;
 
-        var hash = AuthPasswords.Hash(adminPassword);
-        var userId = Guid.NewGuid();
-        await db.ExecuteAsync(
-            "INSERT INTO erp.Users (Id, TenantId, Username, PasswordHash, Role, CreatedAt) VALUES (@id, @t, @u, @h, 'admin', SYSUTCDATETIME())",
-            new { id = userId, t = DemoTenantId, u = adminEmail, h = hash });
+        // UPSERT Finance Admin user - PBKDF2 hash of "Finance123!"
+        await conn.ExecuteAsync(
+            @"
+            DELETE FROM erp.Users WHERE Email = @email AND TenantId = @tenantId;
+            INSERT INTO erp.Users (Id, TenantId, Username, Email, PasswordHash, Role, EmployeeId, CreatedAt)
+            VALUES (@id, @tenantId, @username, @email, @hash, @role, @employeeId, SYSUTCDATETIME())",
+            new
+            {
+                id = Guid.NewGuid(),
+                tenantId = DemoTenantId,
+                username = "financeadmin",
+                email = "finance@erp.test",
+                // PBKDF2 hash of "Finance123!" (100000 iterations, SHA256, 32 bytes)
+                hash = "pbkdf2:IqcgbaYD28NmWcX8d1pLAQ==:oFv2vNaUABdjofIl3w9HMR8tTw0uCVyFnLzsSiPUoKU=",
+                role = "FinanceAdmin",
+                employeeId = financeAdminEmployeeId
+            });
+
+        // UPSERT Procurement Manager user - PBKDF2 hash of "Procurement123!"
+        await conn.ExecuteAsync(
+            @"
+            DELETE FROM erp.Users WHERE Email = @email AND TenantId = @tenantId;
+            INSERT INTO erp.Users (Id, TenantId, Username, Email, PasswordHash, Role, EmployeeId, CreatedAt)
+            VALUES (@id, @tenantId, @username, @email, @hash, @role, @employeeId, SYSUTCDATETIME())",
+            new
+            {
+                id = Guid.NewGuid(),
+                tenantId = DemoTenantId,
+                username = "procurementmgr",
+                email = "procurement@erp.test",
+                hash = "pbkdf2:WAPWRvtD4MpzjYAUZAQJrQ==:UuozHsqPbAL3lgvJu6Bz+im1KlojAgPQ5xS9t+VHWjA=",
+                role = "ProcurementManager",
+                employeeId = procurementManagerEmployeeId
+            });
+
+        // UPSERT regular Employee user - PBKDF2 hash of "Employee123!"
+        await conn.ExecuteAsync(
+            @"
+            DELETE FROM erp.Users WHERE Email = @email AND TenantId = @tenantId;
+            INSERT INTO erp.Users (Id, TenantId, Username, Email, PasswordHash, Role, EmployeeId, CreatedAt)
+            VALUES (@id, @tenantId, @username, @email, @hash, @role, @employeeId, SYSUTCDATETIME())",
+            new
+            {
+                id = Guid.NewGuid(),
+                tenantId = DemoTenantId,
+                username = "employee",
+                email = "employee@erp.test",
+                hash = "pbkdf2:HMHBRALNquvGjez9MjX33Q==:VEpmKM76+9lPOtwKX7KKfD96mqjVaF7BFjYWeR5S5LE=",
+                role = "Employee",
+                employeeId = employeeEmployeeId
+            });
+
+        // UPSERT original admin user (super admin) - PBKDF2 hash of "Admin123!"
+        await conn.ExecuteAsync(
+            @"
+            DELETE FROM erp.Users WHERE Email = @email AND TenantId = @tenantId;
+            INSERT INTO erp.Users (Id, TenantId, Username, Email, PasswordHash, Role, EmployeeId, CreatedAt)
+            VALUES (@id, @tenantId, @username, @email, @hash, @role, @employeeId, SYSUTCDATETIME())",
+            new
+            {
+                id = Guid.NewGuid(),
+                tenantId = DemoTenantId,
+                username = "admin",
+                email = "admin@erp.test",
+                hash = "pbkdf2:ABnt4FLr8CQ+sMcVOhzSFw==:/gVz+YZ0KaO2ZryBvo36lXZ5dmpi3ax90jZ+UpyCXkM=",
+                role = "Admin",
+                employeeId = (Guid?)null
+            });
     }
 }

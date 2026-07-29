@@ -75,6 +75,108 @@ describe("API Layer", () => {
       expect(mockGet).toHaveBeenCalledWith("/dashboard/summary");
       expect(result.data).toEqual(mockData);
     });
+
+    it("listExpenseClaims calls correct endpoint with optional status", async () => {
+      const mockData = [{ id: "1", claimNumber: "EXP-202401-0001", employeeName: "John Doe", totalAmount: 150, status: "Submitted", claimDate: "2024-01-15", description: "Business trip", currencyCode: "USD", exchangeRate: 1, lines: [] }];
+      mockGet.mockResolvedValue({ data: mockData });
+
+      const result = await financeApi.listExpenseClaims("Submitted");
+
+      expect(mockGet).toHaveBeenCalledWith("/finance/expense-claims", { params: { status: "Submitted" } });
+      expect(result.data).toEqual(mockData);
+    });
+
+    it("listExpenseClaims calls endpoint without status when not provided", async () => {
+      const mockData = [{ id: "1", claimNumber: "EXP-202401-0001", employeeName: "John Doe", totalAmount: 150, status: "Submitted", claimDate: "2024-01-15", description: "Business trip", currencyCode: "USD", exchangeRate: 1, lines: [] }];
+      mockGet.mockResolvedValue({ data: mockData });
+
+      const result = await financeApi.listExpenseClaims();
+
+      expect(mockGet).toHaveBeenCalledWith("/finance/expense-claims", { params: { status: undefined } });
+      expect(result.data).toEqual(mockData);
+    });
+
+    it("createExpenseClaim calls correct endpoint with data", async () => {
+      const claimData = { employeeId: "emp-1", claimDate: "2024-01-15", description: "Business trip", currencyCode: "USD", exchangeRate: 1 };
+      const mockResponse = { id: "1", ...claimData, claimNumber: "EXP-202401-0001", status: "Draft", totalAmount: 0, lines: [] };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.createExpenseClaim(claimData);
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims", claimData);
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("addExpenseClaimLine calls correct endpoint with data", async () => {
+      const lineData = { expenseAccountId: "acc-1", expenseDate: "2024-01-10", description: "Taxi to airport", amount: 50, currencyCode: "USD", exchangeRate: 1 };
+      const mockResponse = { id: "line-1", ...lineData, amountBaseCurrency: 50 };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.addExpenseClaimLine("claim-1", lineData);
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims/claim-1/lines", lineData);
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("submitExpenseClaim calls correct endpoint", async () => {
+      const mockResponse = { id: "1", claimNumber: "EXP-202401-0001", status: "Submitted" };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.submitExpenseClaim("claim-1");
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims/claim-1/submit");
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("approveExpenseClaim calls correct endpoint", async () => {
+      const mockResponse = { id: "1", claimNumber: "EXP-202401-0001", status: "Approved" };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.approveExpenseClaim("claim-1");
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims/claim-1/approve");
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("rejectExpenseClaim calls correct endpoint with reason", async () => {
+      const mockResponse = { id: "1", claimNumber: "EXP-202401-0001", status: "Rejected" };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.rejectExpenseClaim("claim-1", "Missing receipts");
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims/claim-1/reject", { reason: "Missing receipts" });
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("payExpenseClaim calls correct endpoint", async () => {
+      const mockResponse = { id: "1", claimNumber: "EXP-202401-0001", status: "Paid" };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await financeApi.payExpenseClaim("claim-1");
+
+      expect(mockPost).toHaveBeenCalledWith("/finance/expense-claims/claim-1/pay");
+      expect(result.data).toEqual(mockResponse);
+    });
+
+    it("getExpenseClaimsSummary calls correct endpoint", async () => {
+      const mockData = { totalClaims: 10, pendingApproval: 3, totalPendingAmount: 1500, totalApprovedAmount: 2500, totalPaidAmount: 5000 };
+      mockGet.mockResolvedValue({ data: mockData });
+
+      const result = await financeApi.getExpenseClaimsSummary();
+
+      expect(mockGet).toHaveBeenCalledWith("/finance/expense-claims/summary");
+      expect(result.data).toEqual(mockData);
+    });
+
+    it("getMyExpenseClaims calls correct endpoint", async () => {
+      const mockData = [{ id: "1", claimNumber: "EXP-202401-0001", employeeName: "John Doe", totalAmount: 150, status: "Submitted", claimDate: "2024-01-15", description: "Business trip", currencyCode: "USD", exchangeRate: 1, lines: [] }];
+      mockGet.mockResolvedValue({ data: mockData });
+
+      const result = await financeApi.getMyExpenseClaims();
+
+      expect(mockGet).toHaveBeenCalledWith("/finance/expense-claims/employee");
+      expect(result.data).toEqual(mockData);
+    });
   });
 
   describe("inventoryApi", () => {

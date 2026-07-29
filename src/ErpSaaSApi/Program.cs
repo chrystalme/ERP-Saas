@@ -72,6 +72,39 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key))
         };
     });
+
+// Authorization policies for role-based access control
+builder.Services.AddAuthorization(options =>
+{
+    // Finance policies
+    options.AddPolicy("FinanceAdmin", policy =>
+        policy.RequireRole("FinanceAdmin", "Admin"));
+    options.AddPolicy("FinanceApprover", policy =>
+        policy.RequireRole("FinanceAdmin", "FinanceApprover", "Admin"));
+    options.AddPolicy("FinanceView", policy =>
+        policy.RequireRole("FinanceAdmin", "FinanceApprover", "FinanceViewer", "Admin", "Employee"));
+
+    // Procurement policies
+    options.AddPolicy("ProcurementManager", policy =>
+        policy.RequireRole("ProcurementManager", "Admin"));
+    options.AddPolicy("ProcurementApprover", policy =>
+        policy.RequireRole("ProcurementManager", "ProcurementApprover", "Admin"));
+    options.AddPolicy("ProcurementView", policy =>
+        policy.RequireRole("ProcurementManager", "ProcurementApprover", "ProcurementViewer", "Admin", "Employee"));
+
+    // HR policies
+    options.AddPolicy("HRAdmin", policy =>
+        policy.RequireRole("HRAdmin", "Admin"));
+    options.AddPolicy("HRView", policy =>
+        policy.RequireRole("HRAdmin", "HRViewer", "Admin", "Employee"));
+
+    // General employee policy
+    options.AddPolicy("Employee", policy =>
+        policy.RequireRole("Employee", "FinanceAdmin", "FinanceApprover", "FinanceViewer",
+            "ProcurementManager", "ProcurementApprover", "ProcurementViewer",
+            "HRAdmin", "HRViewer", "Admin"));
+});
+
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -251,12 +284,40 @@ internal static class DbSchemaApplier
     public static async Task ApplyAsync(IDbConnectionFactory db, string script, CancellationToken ct = default)
     {
         await using var conn = await db.CreateConnectionAsync(ct);
-        // Split on GO (case-insensitive) so multi-statement batches run correctly.
-        var batches = script.Split(new[] { "\r\nGO\r\n", "\nGO\n", "\rGO\r" },
+        // Split on GO (case-insensitive, standalone) so multi-statement batches run correctly.
+        // Need to handle GO inside EXEC() blocks specially.
+        var normalized = script.Replace("\r\n", "\n").Replace("\r", "\n");
+        // Replace GO inside EXEC blocks with a placeholder first
+        var inExec = false;
+        var result = new System.Text.StringBuilder();
+        var lines = normalized.Split('\n');
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("EXEC("))
+            {
+                inExec = true;
+            }
+            if (inExec && trimmed == "GO")
+            {
+                result.AppendLine("__GO_PLACEHOLDER__");
+            }
+            else
+            {
+                result.AppendLine(line);
+            }
+            if (inExec && trimmed.EndsWith(");"))
+            {
+                inExec = false;
+            }
+        }
+        var processed = result.ToString();
+        var batches = processed.Split(new[] { "\nGO\n", "\r\nGO\r\n", "\nGO\r", "GO\n", "GO\r" },
             StringSplitOptions.RemoveEmptyEntries);
         foreach (var batch in batches)
         {
-            var trimmed = batch.Trim();
+            var trimmed = batch.Trim()
+                .Replace("__GO_PLACEHOLDER__", "GO");
             if (string.IsNullOrWhiteSpace(trimmed)) continue;
             await conn.ExecuteAsync(trimmed);
         }

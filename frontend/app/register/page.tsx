@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/components/AuthProvider";
 import DevFillButton, { SAMPLE_REGISTER } from "@/components/DevFill";
 
 type Form = {
@@ -58,7 +58,7 @@ export default function RegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const router = useRouter();
-  const { setAuth } = useAuth();
+  const { login } = useAuth();
 
   const set = (k: keyof Form, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
 
@@ -88,7 +88,7 @@ export default function RegisterPage() {
         isPep: f.isPep,
         acceptedTerms: f.acceptedTerms,
       });
-      setAuth(res.data.token, res.data.email);
+      await login(f.email, f.password);
       router.push("/dashboard");
     } catch (err: any) {
       const msg = err?.response?.data?.error;

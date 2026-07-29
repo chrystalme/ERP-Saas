@@ -14,6 +14,59 @@ CREATE TABLE erp.Tenants (
 );
 GO
 
+-- ============ HR ============
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Departments' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.Departments (
+    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId    UNIQUEIDENTIFIER NOT NULL,
+    Name        NVARCHAR(200) NOT NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt   DATETIME2 NULL
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Employees' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.Employees (
+    Id              UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId        UNIQUEIDENTIFIER NOT NULL,
+    EmployeeNumber  NVARCHAR(50) NOT NULL,
+    FullName        NVARCHAR(200) NOT NULL,
+    DepartmentId    UNIQUEIDENTIFIER NULL,
+    MonthlySalary   DECIMAL(18,2) NOT NULL,
+    HireDate        DATETIME2 NOT NULL,
+    CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt       DATETIME2 NULL
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LeaveRequests' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.LeaveRequests (
+    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId    UNIQUEIDENTIFIER NOT NULL,
+    EmployeeId  UNIQUEIDENTIFIER NOT NULL,
+    StartDate   DATETIME2 NOT NULL,
+    EndDate     DATETIME2 NOT NULL,
+    Reason      NVARCHAR(500) NOT NULL,
+    Status      INT NOT NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt   DATETIME2 NULL,
+    CONSTRAINT FK_Leave_Employees FOREIGN KEY (EmployeeId) REFERENCES erp.Employees(Id)
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PayrollRuns' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.PayrollRuns (
+    Id            UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId      UNIQUEIDENTIFIER NOT NULL,
+    PeriodMonth   INT NOT NULL,
+    PeriodYear    INT NOT NULL,
+    EmployeeCount INT NOT NULL,
+    TotalPaid     DECIMAL(18,2) NOT NULL,
+    RunOn         DATETIME2 NOT NULL,
+    CreatedAt     DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
 -- ============ FINANCE ============
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Accounts' AND schema_id = SCHEMA_ID('erp'))
 CREATE TABLE erp.Accounts (
@@ -68,6 +121,46 @@ CREATE TABLE erp.Invoices (
     Status          INT NOT NULL,
     CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     UpdatedAt       DATETIME2 NULL
+);
+GO
+
+-- ============ EXPENSE CLAIMS ============
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ExpenseClaims' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.ExpenseClaims (
+    Id              UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId        UNIQUEIDENTIFIER NOT NULL,
+    EmployeeId      UNIQUEIDENTIFIER NOT NULL,
+    ClaimNumber     NVARCHAR(50) NOT NULL,
+    ClaimDate       DATETIME2 NOT NULL,
+    Description     NVARCHAR(500) NOT NULL,
+    TotalAmount     DECIMAL(18,2) NOT NULL DEFAULT 0,
+    CurrencyCode    NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    ExchangeRate    DECIMAL(18,6) NOT NULL DEFAULT 1,
+    Status          INT NOT NULL DEFAULT 0,
+    ApprovedById    UNIQUEIDENTIFIER NULL,
+    ApprovedAt      DATETIME2 NULL,
+    RejectionReason NVARCHAR(500) NULL,
+    CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt       DATETIME2 NULL,
+    CONSTRAINT UQ_ExpenseClaim_Tenant_Number UNIQUE (TenantId, ClaimNumber),
+    CONSTRAINT FK_ExpenseClaim_Employee FOREIGN KEY (EmployeeId) REFERENCES erp.Employees(Id)
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ExpenseClaimLines' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.ExpenseClaimLines (
+    Id                  UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ExpenseClaimId      UNIQUEIDENTIFIER NOT NULL,
+    ExpenseAccountId    UNIQUEIDENTIFIER NOT NULL,
+    ExpenseDate         DATETIME2 NOT NULL,
+    Description         NVARCHAR(500) NOT NULL,
+    Amount              DECIMAL(18,2) NOT NULL,
+    CurrencyCode        NVARCHAR(3) NOT NULL DEFAULT 'USD',
+    ExchangeRate        DECIMAL(18,6) NOT NULL DEFAULT 1,
+    AmountBaseCurrency  DECIMAL(18,2) NOT NULL,
+    ReceiptReference    NVARCHAR(100) NULL,
+    CONSTRAINT FK_ExpenseClaimLine_Claim FOREIGN KEY (ExpenseClaimId) REFERENCES erp.ExpenseClaims(Id),
+    CONSTRAINT FK_ExpenseClaimLine_Account FOREIGN KEY (ExpenseAccountId) REFERENCES erp.Accounts(Id)
 );
 GO
 
@@ -186,69 +279,20 @@ CREATE TABLE erp.PurchaseOrderLines (
 );
 GO
 
--- ============ HR ============
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Departments' AND schema_id = SCHEMA_ID('erp'))
-CREATE TABLE erp.Departments (
-    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId    UNIQUEIDENTIFIER NOT NULL,
-    Name        NVARCHAR(200) NOT NULL,
-    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt   DATETIME2 NULL
-);
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Employees' AND schema_id = SCHEMA_ID('erp'))
-CREATE TABLE erp.Employees (
-    Id              UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId        UNIQUEIDENTIFIER NOT NULL,
-    EmployeeNumber  NVARCHAR(50) NOT NULL,
-    FullName        NVARCHAR(200) NOT NULL,
-    DepartmentId    UNIQUEIDENTIFIER NULL,
-    MonthlySalary   DECIMAL(18,2) NOT NULL,
-    HireDate        DATETIME2 NOT NULL,
-    CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt       DATETIME2 NULL
-);
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LeaveRequests' AND schema_id = SCHEMA_ID('erp'))
-CREATE TABLE erp.LeaveRequests (
-    Id          UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId    UNIQUEIDENTIFIER NOT NULL,
-    EmployeeId  UNIQUEIDENTIFIER NOT NULL,
-    StartDate   DATETIME2 NOT NULL,
-    EndDate     DATETIME2 NOT NULL,
-    Reason      NVARCHAR(500) NOT NULL,
-    Status      INT NOT NULL,
-    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt   DATETIME2 NULL,
-    CONSTRAINT FK_Leave_Employees FOREIGN KEY (EmployeeId) REFERENCES erp.Employees(Id)
-);
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PayrollRuns' AND schema_id = SCHEMA_ID('erp'))
-CREATE TABLE erp.PayrollRuns (
-    Id            UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
-    TenantId      UNIQUEIDENTIFIER NOT NULL,
-    PeriodMonth   INT NOT NULL,
-    PeriodYear    INT NOT NULL,
-    EmployeeCount INT NOT NULL,
-    TotalPaid     DECIMAL(18,2) NOT NULL,
-    RunOn         DATETIME2 NOT NULL,
-    CreatedAt     DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
-);
-GO
-
 -- ============ AUTH / USERS ============
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Users' AND schema_id = SCHEMA_ID('erp'))
     EXEC('CREATE TABLE erp.Users (
         Id           UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
         TenantId     UNIQUEIDENTIFIER NOT NULL,
         Username     NVARCHAR(100) NOT NULL,
+        Email        NVARCHAR(255) NOT NULL,
         PasswordHash NVARCHAR(500) NOT NULL,
         Role         NVARCHAR(50) NOT NULL DEFAULT ''user'',
+        EmployeeId   UNIQUEIDENTIFIER NULL,
         CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT UQ_User_Tenant_Username UNIQUE (TenantId, Username)
+        CONSTRAINT UQ_User_Tenant_Email UNIQUE (TenantId, Email),
+        CONSTRAINT UQ_User_Tenant_Username UNIQUE (TenantId, Username),
+        CONSTRAINT FK_User_Employee FOREIGN KEY (EmployeeId) REFERENCES erp.Employees(Id)
     )');
 GO
 

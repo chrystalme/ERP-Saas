@@ -35,6 +35,58 @@ public static class InMemoryStore
     }
 }
 
+public class InMemoryExpenseClaimRepository : IExpenseClaimRepository
+{
+    public Task<ExpenseClaim?> GetByIdAsync(Guid id, Guid tenantId, CancellationToken ct = default)
+        => Task.FromResult(InMemoryStore.Get<ExpenseClaim>(id, tenantId));
+
+    public Task<IReadOnlyList<ExpenseClaim>> GetAllAsync(Guid tenantId, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<ExpenseClaim>>(InMemoryStore.All<ExpenseClaim>(tenantId).ToList());
+
+    public Task<IReadOnlyList<ExpenseClaim>> GetByEmployeeAsync(Guid tenantId, Guid employeeId, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<ExpenseClaim>>(InMemoryStore.All<ExpenseClaim>(tenantId).Where(ec => ec.EmployeeId == employeeId).ToList());
+
+    public Task<IReadOnlyList<ExpenseClaim>> GetByStatusAsync(Guid tenantId, ExpenseClaimStatus status, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<ExpenseClaim>>(InMemoryStore.All<ExpenseClaim>(tenantId).Where(ec => ec.Status == status).ToList());
+
+    public Task<ExpenseClaim?> GetByClaimNumberAsync(Guid tenantId, string claimNumber, CancellationToken ct = default)
+        => Task.FromResult(InMemoryStore.All<ExpenseClaim>(tenantId).FirstOrDefault(ec => ec.ClaimNumber == claimNumber));
+
+    public Task<bool> ClaimNumberExistsAsync(Guid tenantId, string claimNumber, CancellationToken ct = default)
+        => Task.FromResult(InMemoryStore.All<ExpenseClaim>(tenantId).Any(ec => ec.ClaimNumber == claimNumber));
+
+    public Task AddAsync(ExpenseClaim entity, CancellationToken ct = default)
+    {
+        InMemoryStore.Put(entity);
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(ExpenseClaim entity, CancellationToken ct = default)
+    {
+        InMemoryStore.Put(entity);
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(ExpenseClaim claim)
+    {
+        InMemoryStore.Put(claim);
+        return Task.CompletedTask;
+    }
+
+    public Task InsertLineAsync(ExpenseClaimLine line)
+    {
+        // In-memory: lines are already stored in the claim's _lines list via HydrateLine
+        // No separate storage needed for in-memory implementation
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id, Guid tenantId, CancellationToken ct = default)
+    {
+        InMemoryStore.Remove<ExpenseClaim>(id);
+        return Task.CompletedTask;
+    }
+}
+
 public class InMemoryAccountRepository : IAccountRepository
 {
     public Task<Account?> GetByIdAsync(Guid id, Guid tenantId, CancellationToken ct = default)
@@ -413,6 +465,23 @@ public class InMemorySupplierCategoryRepository : ISupplierCategoryRepository
     {
         InMemoryStore.Remove<SupplierCategory>(id);
         return Task.CompletedTask;
+    }
+
+    public Task<SupplierCategory> CreateAsync(Guid tenantId, string name, Guid? parentCategoryId, CancellationToken ct = default)
+    {
+        var category = new SupplierCategory(tenantId, name, null, parentCategoryId, 0);
+        InMemoryStore.Put(category);
+        return Task.FromResult(category);
+    }
+
+    public Task<SupplierCategory> UpdateAsync(Guid tenantId, Guid id, string name, Guid? parentCategoryId, CancellationToken ct = default)
+    {
+        var category = InMemoryStore.Get<SupplierCategory>(id, tenantId);
+        if (category == null)
+            throw new KeyNotFoundException("Supplier category not found for tenant.");
+        category.Update(name, null, parentCategoryId, 0);
+        InMemoryStore.Put(category);
+        return Task.FromResult(category);
     }
 }
 

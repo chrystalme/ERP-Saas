@@ -319,7 +319,6 @@ export default function DashboardPage() {
           flex-direction: column;
           align-items: center;
           text-align: center;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
         }
         .kpi-icon { font-size: 28px; margin-bottom: 8px; }
         .kpi-value { font-size: 28px; font-weight: 700; color: #111827; line-height: 1; }
@@ -335,7 +334,6 @@ export default function DashboardPage() {
           border: 1px solid #e5e7eb;
           border-radius: 10px;
           padding: 20px;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
           display: flex;
           flex-direction: column;
           min-height: 360px;
@@ -377,7 +375,6 @@ export default function DashboardPage() {
           border-radius: 12px;
           padding: 32px;
           text-align: center;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
         }
         .error-icon { font-size: 36px; margin-bottom: 12px; }
         .error-card h3 { margin: 0 0 8px; color: #991b1b; font-size: 18px; }

@@ -112,7 +112,12 @@ export default function InventoryPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (activeTab === "products") {
-      setProductFormData(prev => ({ ...prev, [name]: value }));
+      // Handle numeric fields
+      if (name === "standardCost" || name === "averageCost") {
+        setProductFormData(prev => ({ ...prev, [name]: Number(value) }));
+      } else {
+        setProductFormData(prev => ({ ...prev, [name]: value }));
+      }
     } else {
       setWarehouseFormData(prev => ({ ...prev, [name]: value }));
     }
@@ -221,7 +226,7 @@ export default function InventoryPage() {
                     min="0"
                     placeholder="0.00"
                     value={productFormData.standardCost}
-                    onChange={(e) => handleChange({ ...e, target: { ...e.target, value: Number(e.target.value) } })}
+                    onChange={handleChange}
                     disabled={submitting}
                   />
                   {formErrors.standardCost && <span className="error-text">{formErrors.standardCost}</span>}

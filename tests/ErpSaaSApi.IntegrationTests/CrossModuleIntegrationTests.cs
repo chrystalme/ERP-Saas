@@ -6,6 +6,10 @@ using ErpSaaSApplication.Inventory.Dtos;
 using ErpSaaSApplication.Procurement;
 using ErpSaaSApplication.Procurement.Dtos;
 using ErpSaaSPersistence;
+using ErpSaaSPersistence.Finance;
+using ErpSaaSPersistence.Inventory;
+using ErpSaaSPersistence.Procurement;
+using ErpSaaSPersistence.Hr;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
@@ -34,23 +38,24 @@ public class CrossModuleIntegrationTests : IAsyncLifetime
             ?? "Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;";
         _db = new SqlConnectionFactory(conn);
         _finance = new FinanceService(
-            new ErpSaaSPersistence.Finance.AccountRepository(_db),
-            new ErpSaaSPersistence.Finance.JournalEntryRepository(_db),
-            new ErpSaaSPersistence.Finance.InvoiceRepository(_db));
+            new AccountRepository(_db),
+            new JournalEntryRepository(_db),
+            new InvoiceRepository(_db));
         _inventory = new InventoryService(
-            new ErpSaaSPersistence.Inventory.ProductRepository(_db),
-            new ErpSaaSPersistence.Inventory.WarehouseRepository(_db),
-            new ErpSaaSPersistence.Inventory.StockLevelRepository(_db),
-            new ErpSaaSPersistence.Inventory.StockMovementRepository(_db));
+            new ProductRepository(_db),
+            new WarehouseRepository(_db),
+            new StockLevelRepository(_db),
+            new StockMovementRepository(_db));
         _procurement = new ProcurementService(
-            new ErpSaaSPersistence.Procurement.SupplierRepository(_db),
-            new ErpSaaSPersistence.Procurement.PurchaseOrderRepository(_db),
+            new SupplierRepository(_db),
+            new PurchaseOrderRepository(_db),
+            new SupplierCategoryRepository(_db),
             _inventory, _finance);
         _hr = new HrService(
-            new ErpSaaSPersistence.Hr.DepartmentRepository(_db),
-            new ErpSaaSPersistence.Hr.EmployeeRepository(_db),
-            new ErpSaaSPersistence.Hr.LeaveRequestRepository(_db),
-            new ErpSaaSPersistence.Hr.PayrollRunRepository(_db));
+            new DepartmentRepository(_db),
+            new EmployeeRepository(_db),
+            new LeaveRequestRepository(_db),
+            new PayrollRunRepository(_db));
     }
 
     public async Task InitializeAsync()

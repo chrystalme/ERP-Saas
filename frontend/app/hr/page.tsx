@@ -176,7 +176,12 @@ export default function HrPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (activeTab === "employees") {
-      setEmployeeFormData(prev => ({ ...prev, [name]: value }));
+      // Handle numeric fields
+      if (name === "monthlySalary") {
+        setEmployeeFormData(prev => ({ ...prev, [name]: Number(value) }));
+      } else {
+        setEmployeeFormData(prev => ({ ...prev, [name]: value }));
+      }
     } else if (activeTab === "departments") {
       setDepartmentFormData(prev => ({ ...prev, [name]: value }));
     } else {
@@ -364,7 +369,7 @@ export default function HrPage() {
                     min="0"
                     placeholder="0.00"
                     value={employeeFormData.monthlySalary}
-                    onChange={(e) => handleChange({ ...e, target: { ...e.target, value: Number(e.target.value) } })}
+                    onChange={handleChange}
                     disabled={submitting}
                   />
                   {formErrors.monthlySalary && <span className="error-text">{formErrors.monthlySalary}</span>}

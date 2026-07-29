@@ -15,6 +15,7 @@ public class ProcurementServiceTests
 {
     private readonly Mock<ISupplierRepository> _suppliers = new();
     private readonly Mock<IPurchaseOrderRepository> _orders = new();
+    private readonly Mock<ISupplierCategoryRepository> _categories = new();
     // Inner repos for InventoryService
     private readonly Mock<IProductRepository> _products = new();
     private readonly Mock<IWarehouseRepository> _warehouses = new();
@@ -31,7 +32,7 @@ public class ProcurementServiceTests
     {
         var inventory = new InventoryService(_products.Object, _warehouses.Object, _stock.Object, _movements.Object);
         var finance = new FinanceService(_accounts.Object, _entries.Object, _invoices.Object);
-        _svc = new ProcurementService(_suppliers.Object, _orders.Object, inventory, finance);
+        _svc = new ProcurementService(_suppliers.Object, _orders.Object, _categories.Object, inventory, finance);
     }
 
     [Fact]

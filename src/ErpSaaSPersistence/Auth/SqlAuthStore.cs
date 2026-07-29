@@ -11,17 +11,22 @@ public class SqlAuthStore : IAuthStore
 
     public SqlAuthStore(IDbConnectionFactory db) => _db = db;
 
-    public async Task<(Guid userId, Guid tenantId, string username, string role)?> ValidateLoginAsync(string username, string password)
+    public async Task<(Guid userId, Guid tenantId, string username, string role, Guid? employeeId)?> ValidateLoginAsync(string username, string password)
     {
         await using var conn = await _db.CreateConnectionAsync();
+        // Query by Email since the API sends email as the login identifier
         var row = await conn.QuerySingleOrDefaultAsync(
-            "SELECT Id, TenantId, PasswordHash, Role FROM erp.Users WHERE Username=@u", new { u = username });
+            "SELECT Id, TenantId, Username, PasswordHash, Role, EmployeeId FROM erp.Users WHERE Email=@e", new { e = username });
         if (row is null || !AuthPasswords.Verify(password, (string)row.PasswordHash))
             return null;
-        return ((Guid)row.Id, (Guid)row.TenantId, username, (string)row.Role);
+        var empId = row.EmployeeId;
+        Guid? employeeId = null;
+        if (empId != null && !(empId is DBNull))
+            employeeId = (Guid)empId;
+        return ((Guid)row.Id, (Guid)row.TenantId, (string)row.Username, (string)row.Role, employeeId);
     }
 
-    public async Task<(Guid userId, Guid tenantId, string username, string role)> RegisterAsync(
+    public async Task<(Guid userId, Guid tenantId, string username, string role, Guid? employeeId)> RegisterAsync(
         string email, string password, KycInput kyc)
     {
         await using var conn = await _db.CreateConnectionAsync();
@@ -73,6 +78,6 @@ public class SqlAuthStore : IAuthStore
             "INSERT INTO erp.Users (Id, TenantId, Username, PasswordHash, Role, CreatedAt) VALUES (@id,@t,@u,@h,'admin',SYSUTCDATETIME())",
             new { id = userId, t = tenantId, u = email, h = hash });
 
-        return (userId, tenantId, email, "admin");
+        return (userId, tenantId, email, "admin", null);
     }
 }

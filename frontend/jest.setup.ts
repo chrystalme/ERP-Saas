@@ -1,4 +1,5 @@
-import "@testing-library/jest-dom";
+// Extend expect with jest-dom matchers FIRST
+require("@testing-library/jest-dom");
 
 // Mock localStorage
 const localStorageMock = {
@@ -6,8 +7,13 @@ const localStorageMock = {
   setItem: jest.fn(),
   removeItem: jest.fn(),
   clear: jest.fn(),
+  length: 0,
+  key: jest.fn(),
 };
-global.localStorage = localStorageMock;
+Object.defineProperty(global, "localStorage", {
+  value: localStorageMock,
+  writable: true,
+});
 
 // Mock window.location
 delete (window as any).location;

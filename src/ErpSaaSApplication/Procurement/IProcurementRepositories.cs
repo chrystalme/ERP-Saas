@@ -26,4 +26,6 @@ public interface ISupplierCategoryRepository : IRepository<SupplierCategory>
 {
     Task<IReadOnlyList<SupplierCategory>> GetAllAsync(Guid tenantId, CancellationToken ct = default);
     Task<SupplierCategory?> GetByIdAsync(Guid id, Guid tenantId, CancellationToken ct = default);
+    Task<SupplierCategory> CreateAsync(Guid tenantId, string name, Guid? parentCategoryId, CancellationToken ct = default);
+    Task<SupplierCategory> UpdateAsync(Guid tenantId, Guid id, string name, Guid? parentCategoryId, CancellationToken ct = default);
 }

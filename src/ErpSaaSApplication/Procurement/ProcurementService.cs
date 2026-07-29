@@ -104,6 +104,25 @@ public class ProcurementService
     public async Task<IReadOnlyList<PurchaseOrder>> ListByStatusAsync(Guid tenantId, PoStatus status, CancellationToken ct = default)
         => await _orders.GetByStatusAsync(tenantId, status, ct);
 
+    public async Task<SupplierCategory> CreateSupplierCategoryAsync(Guid tenantId, string name, Guid? parentCategoryId = null, CancellationToken ct = default)
+    {
+        var category = new SupplierCategory(tenantId, name, null, parentCategoryId, 0);
+        await _categories.AddAsync(category, ct);
+        return category;
+    }
+
+    public async Task<SupplierCategory> UpdateSupplierCategoryAsync(Guid tenantId, Guid id, string name, Guid? parentCategoryId, CancellationToken ct = default)
+    {
+        var category = await _categories.GetByIdAsync(id, tenantId, ct)
+            ?? throw new KeyNotFoundException("Supplier category not found for tenant.");
+        category.Update(name, null, parentCategoryId, 0);
+        await _categories.UpdateAsync(category, ct);
+        return category;
+    }
+
+    public async Task<IReadOnlyList<SupplierCategory>> ListSupplierCategoriesAsync(Guid tenantId, CancellationToken ct = default)
+        => await _categories.GetAllAsync(tenantId, ct);
+
     public async Task<IReadOnlyList<Supplier>> ListSuppliersAsync(Guid tenantId, CancellationToken ct = default)
         => await _suppliers.GetAllAsync(tenantId, ct);
 

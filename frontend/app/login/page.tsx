@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/components/AuthProvider";
 import DevFillButton, { SAMPLE_LOGIN } from "@/components/DevFill";
 
 export default function LoginPage() {
@@ -13,15 +13,14 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const { setAuth } = useAuth();
+  const { login } = useAuth();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const res = await api.post("/auth/login", { email, password });
-      setAuth(res.data.token, res.data.email);
+      await login(email, password);
       router.push("/dashboard");
     } catch {
       setError("Invalid email or password.");
