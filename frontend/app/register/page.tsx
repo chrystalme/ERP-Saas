@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import { getRoleHomeRoute } from "@/lib/roleRoutes";
 import DevFillButton, { SAMPLE_REGISTER } from "@/components/DevFill";
 
 type Form = {
@@ -88,8 +89,8 @@ export default function RegisterPage() {
         isPep: f.isPep,
         acceptedTerms: f.acceptedTerms,
       });
-      await login(f.email, f.password);
-      router.push("/dashboard");
+      const user = await login(f.email, f.password);
+      router.push(getRoleHomeRoute(user.role));
     } catch (err: any) {
       const msg = err?.response?.data?.error;
       setServerErr(msg || "Registration failed. Please check your details.");

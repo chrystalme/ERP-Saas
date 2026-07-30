@@ -1,95 +1,135 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 
-interface NavItem {
-  label: string;
-  href?: string;
-  icon?: React.ReactNode;
-  children?: NavItem[];
-  requiredRole?: string[];
-}
+type RoleName =
+  | "SuperAdmin"
+  | "Admin"
+  | "FinanceAdmin"
+  | "FinanceApprover"
+  | "FinanceViewer"
+  | "ProcurementManager"
+  | "ProcurementApprover"
+  | "ProcurementViewer"
+  | "HRAdmin"
+  | "HRViewer"
+  | "Employee"
+  | "DepartmentManager";
 
-const navItems: NavItem[] = [
+type NavChild = {
+  label: string;
+  href: string;
+  roles: RoleName[];
+};
+
+type NavLink = {
+  kind: "link";
+  label: string;
+  href: string;
+  roles: RoleName[];
+  icon: React.ReactNode;
+};
+
+type NavGroup = {
+  kind: "group";
+  label: string;
+  roles: RoleName[];
+  icon: React.ReactNode;
+  children: NavChild[];
+};
+
+type NavItem = NavLink | NavGroup;
+
+const DASHBOARD_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="3" width="7" height="9" rx="1" />
+    <rect x="14" y="3" width="7" height="5" rx="1" />
+    <rect x="14" y="12" width="7" height="9" rx="1" />
+    <rect x="3" y="16" width="7" height="5" rx="1" />
+  </svg>
+);
+
+const FINANCE_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <line x1="12" y1="1" x2="12" y2="23" />
+    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+  </svg>
+);
+
+const INVENTORY_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+    <line x1="12" y1="22.08" x2="12" y2="12" />
+  </svg>
+);
+
+const PROCUREMENT_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
+    <line x1="12" y1="22" x2="12" y2="12" />
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+  </svg>
+);
+
+const HR_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+const ALL_ITEMS: NavItem[] = [
   {
+    kind: "link",
     label: "Dashboard",
     href: "/dashboard",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
-      </svg>
-    ),
+    roles: ["Admin", "SuperAdmin"],
+    icon: DASHBOARD_ICON,
   },
   {
+    kind: "group",
     label: "Finance",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <line x1="12" y1="1" x2="12" y2="23" />
-        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-      </svg>
-    ),
-    requiredRole: ["FinanceAdmin", "FinanceApprover", "FinanceViewer", "Admin", "Employee"],
+    roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee"],
+    icon: FINANCE_ICON,
     children: [
-      { label: "Chart of Accounts", href: "/finance?tab=accounts" },
-      { label: "Journal Entries", href: "/finance?tab=journal-entries" },
-      { label: "Expense Claims", href: "/finance?tab=expense-claims" },
+      { label: "Chart of Accounts", href: "/finance?tab=accounts", roles: ["Admin", "FinanceAdmin"] },
+      { label: "Journal Entries", href: "/finance?tab=journal-entries", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
+      { label: "Expense Claims", href: "/finance?tab=expense-claims", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee"] },
     ],
   },
   {
+    kind: "link",
     label: "Inventory",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-        <line x1="12" y1="22.08" x2="12" y2="12" />
-      </svg>
-    ),
-    requiredRole: ["Employee"],
-    children: [
-      { label: "Products", href: "/inventory?tab=products" },
-      { label: "Warehouses", href: "/inventory?tab=warehouses" },
-      { label: "Stock Levels", href: "/inventory?tab=stock-levels" },
-      { label: "Stock Movements", href: "/inventory?tab=stock-movements" },
-    ],
+    href: "/inventory",
+    roles: ["Admin", "SuperAdmin"],
+    icon: INVENTORY_ICON,
   },
   {
+    kind: "group",
     label: "Procurement",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
-        <line x1="12" y1="22" x2="12" y2="12" />
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-      </svg>
-    ),
-    requiredRole: ["ProcurementManager", "ProcurementApprover", "ProcurementViewer", "Admin", "Employee"],
+    roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"],
+    icon: PROCUREMENT_ICON,
     children: [
-      { label: "Suppliers", href: "/procurement?tab=suppliers" },
-      { label: "Purchase Orders", href: "/procurement?tab=purchase-orders" },
-      { label: "Supplier Categories", href: "/procurement?tab=supplier-categories" },
+      { label: "Suppliers", href: "/procurement?tab=suppliers", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
+      { label: "Purchase Orders", href: "/procurement?tab=purchase-orders", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
+      { label: "Supplier Categories", href: "/procurement?tab=supplier-categories", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
     ],
   },
   {
+    kind: "group",
     label: "HR",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-    requiredRole: ["HRAdmin", "HRViewer", "Admin", "Employee"],
+    roles: ["Admin", "HRAdmin", "HRViewer", "Employee"],
+    icon: HR_ICON,
     children: [
-      { label: "Employees", href: "/hr?tab=employees" },
-      { label: "Departments", href: "/hr?tab=departments" },
-      { label: "Leave Requests", href: "/hr?tab=leave-requests" },
-      { label: "Payroll", href: "/hr?tab=payroll" },
+      { label: "Employees", href: "/hr?tab=employees", roles: ["Admin", "HRAdmin", "HRViewer"] },
+      { label: "Departments", href: "/hr?tab=departments", roles: ["Admin", "HRAdmin", "HRViewer"] },
+      { label: "Leave Requests", href: "/hr?tab=leave-requests", roles: ["Admin", "HRAdmin", "HRViewer", "Employee"] },
     ],
   },
 ];
@@ -100,26 +140,31 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, logout, hasRole } = useAuth();
 
+  if (!user) return null;
+
+  const isAdmin = hasRole(["Admin", "SuperAdmin"]);
+
+  const roleVisible = (roles: RoleName[]) => hasRole(roles);
+  const isActive = (href: string) => pathname === href.split("?")[0];
+
+  const visibleItems = useMemo(() => {
+    const items = ALL_ITEMS.filter((item) => roleVisible(item.roles));
+    return items.map((item) => {
+      if (item.kind === "link") return item;
+      return {
+        ...item,
+        children: item.children.filter((child) => roleVisible(child.roles)),
+      } as NavGroup;
+    }).filter((item) => item.kind !== "group" || item.children.length > 0);
+  }, [hasRole]);
+
   const toggleItem = (label: string) => {
     setExpandedItems((prev) =>
       prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]
     );
   };
 
-  const isActive = (href: string | undefined) => href ? pathname.startsWith(href) : false;
-  const isChildActive = (parentLabel: string) => {
-    const item = navItems.find((i) => i.label === parentLabel);
-    const children = item?.children;
-    return children?.some((child) => isActive(child.href)) || false;
-  };
-
-  const hasAccess = (item: NavItem) => {
-    if (!item.requiredRole) return true;
-    if (!user) return false;
-    return hasRole(item.requiredRole as any);
-  };
-
-  const visibleNavItems = navItems.filter(hasAccess);
+  const isGroupActive = (group: NavGroup) => group.children.some((child) => isActive(child.href));
 
   return (
     <>
@@ -129,11 +174,7 @@ export function Sidebar() {
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          {collapsed ? (
-            <polyline points="9 18 15 12 9 6" />
-          ) : (
-            <polyline points="15 18 9 12 15 6" />
-          )}
+          {collapsed ? <polyline points="9 18 15 12 9 6" /> : <polyline points="15 18 9 12 15 6" />}
         </svg>
       </button>
 
@@ -149,7 +190,7 @@ export function Sidebar() {
                 <span>ERP SaaS</span>
               </div>
               <div className="user-info">
-                <span className="username">{user?.email || "Unknown"}</span>
+                <span className="username">{user.email || "Unknown"}</span>
                 <button className="logout-btn" onClick={logout}>Logout</button>
               </div>
             </>
@@ -158,74 +199,52 @@ export function Sidebar() {
 
         <nav className="sidebar-nav">
           <ul>
-            {visibleNavItems.map((item) => (
+            {visibleItems.map((item) => (
               <li key={item.label}>
-                {item.children ? (
+                {item.kind === "link" ? (
+                  <Link
+                    href={item.href}
+                    className={`nav-item ${isActive(item.href) ? "active" : ""}`}
+                    style={{ paddingLeft: collapsed ? "12px" : "16px" }}
+                  >
+                    <span className="nav-icon">{item.icon}</span>
+                    {!collapsed && <span className="nav-label">{item.label}</span>}
+                  </Link>
+                ) : (
                   <>
                     <button
-                      className={`nav-item parent ${expandedItems.includes(item.label) ? "expanded" : ""} ${isChildActive(item.label) ? "active" : ""}`}
+                      className={`nav-item parent ${expandedItems.includes(item.label) || isGroupActive(item) ? "expanded" : ""} ${isGroupActive(item) ? "active" : ""}`}
                       onClick={() => toggleItem(item.label)}
                       style={{ paddingLeft: collapsed ? "12px" : "16px" }}
                     >
                       <span className="nav-icon">{item.icon}</span>
                       {!collapsed && <span className="nav-label">{item.label}</span>}
                       {!collapsed && (
-                        <svg className={`chevron ${expandedItems.includes(item.label) ? "rotated" : ""}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg className={`chevron ${expandedItems.includes(item.label) || isGroupActive(item) ? "rotated" : ""}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <polyline points="9 18 15 12 9 6" />
                         </svg>
                       )}
                     </button>
-                    {!collapsed && expandedItems.includes(item.label) && (
+                    {!collapsed && (expandedItems.includes(item.label) || isGroupActive(item)) && (
                       <ul className="submenu">
                         {item.children.map((child) => (
                           <li key={child.label}>
-                            {child.href && child.href !== "" ? (
-                              <Link
-                                href={child.href as string}
-                                className={`submenu-item ${isActive(child.href) ? "active" : ""}`}
-                              >
-                                {child.label}
-                              </Link>
-                            ) : (
-                              <span className={`submenu-item ${isActive(child.label || "") ? "active" : ""}`}>
-                                {child.label}
-                              </span>
-                            )}
+                            <Link href={child.href} className={`submenu-item ${isActive(child.href) ? "active" : ""}`}>
+                              {child.label}
+                            </Link>
                           </li>
                         ))}
                       </ul>
                     )}
                   </>
-                ) : (
-                  item.href && item.href !== "" ? (
-                    <Link
-                      href={item.href as string}
-                      className={`nav-item ${isActive(item.href) ? "active" : ""}`}
-                      style={{ paddingLeft: collapsed ? "12px" : "16px" }}
-                    >
-                      <span className="nav-icon">{item.icon}</span>
-                      {!collapsed && <span className="nav-label">{item.label}</span>}
-                    </Link>
-                  ) : (
-                    <span
-                      className={`nav-item ${isActive(item.label || "") ? "active" : ""}`}
-                      style={{ paddingLeft: collapsed ? "12px" : "16px" }}
-                    >
-                      <span className="nav-icon">{item.icon}</span>
-                      {!collapsed && <span className="nav-label">{item.label}</span>}
-                    </span>
-                  ))}
+                )}
               </li>
             ))}
           </ul>
         </nav>
 
         <div className="sidebar-footer">
-          {!collapsed && (
-            <div className="version-info">
-              <span>v1.0.0</span>
-            </div>
-          )}
+          {!collapsed && <div className="version-info"><span>v1.0.0</span></div>}
         </div>
       </aside>
 
@@ -246,10 +265,6 @@ export function Sidebar() {
           cursor: pointer;
           box-shadow: 0 1px 3px rgba(0,0,0,0.08);
           transition: left 0.3s ease;
-        }
-
-        .sidebar.collapsed + .sidebar-toggle {
-          left: 16px;
         }
 
         .sidebar {
@@ -292,9 +307,7 @@ export function Sidebar() {
           color: #1f2933;
         }
 
-        .logo svg {
-          color: #2563eb;
-        }
+        .logo svg { color: #2563eb; }
 
         .logo span {
           font-weight: 700;
@@ -303,9 +316,7 @@ export function Sidebar() {
           overflow: hidden;
         }
 
-        .sidebar.collapsed .logo span {
-          display: none;
-        }
+        .sidebar.collapsed .logo span { display: none; }
 
         .user-info {
           display: flex;
@@ -314,9 +325,7 @@ export function Sidebar() {
           width: 100%;
         }
 
-        .sidebar.collapsed .user-info {
-          display: none;
-        }
+        .sidebar.collapsed .user-info { display: none; }
 
         .username {
           font-size: 13px;
@@ -404,9 +413,7 @@ export function Sidebar() {
           text-overflow: ellipsis;
         }
 
-        .sidebar.collapsed .nav-label {
-          display: none;
-        }
+        .sidebar.collapsed .nav-label { display: none; }
 
         .sidebar.collapsed .nav-item {
           justify-content: center;
@@ -464,7 +471,6 @@ export function Sidebar() {
           text-align: center;
         }
 
-        /* Main content offset */
         main {
           margin-left: 260px;
           transition: margin-left 0.3s ease;
@@ -484,13 +490,8 @@ export function Sidebar() {
             transform: translateX(0);
           }
 
-          main {
-            margin-left: 0;
-          }
-
-          .sidebar.collapsed ~ main {
-            margin-left: 0;
-          }
+          main { margin-left: 0; }
+          .sidebar.collapsed ~ main { margin-left: 0; }
         }
       `}</style>
     </>

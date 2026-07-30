@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { api, financeApi, Account, CreateAccountDto, ExpenseClaim, ExpenseClaimLine, CreateExpenseClaimDto, AddExpenseClaimLineDto, ExpenseClaimSummaryDto, UpdateExpenseClaimDto, AskForDetailsDto } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import { getRoleHomeRoute } from "@/lib/roleRoutes";
 
 type Tab = "accounts" | "journal-entries" | "expense-claims";
 
@@ -26,7 +28,11 @@ interface ExpenseClaimLineFormData {
 }
 
 export default function FinancePage() {
+  const router = useRouter();
   const { user, hasRole } = useAuth();
+  const canManageAccounts = hasRole(["FinanceAdmin", "Admin"]);
+  const canViewAllFinance = hasRole(["FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee", "Admin"]);
+  const canSubmitClaims = hasRole(["Employee", "FinanceAdmin", "FinanceApprover", "FinanceViewer"]);
   const [activeTab, setActiveTab] = useState<Tab>("accounts");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,8 +101,15 @@ export default function FinancePage() {
       window.location.href = "/login";
       return;
     }
+    if (user && !canViewAllFinance && canSubmitClaims && activeTab === "accounts") {
+      setActiveTab("expense-claims");
+    }
+    if (user && !canViewAllFinance && !canSubmitClaims) {
+      router.replace(getRoleHomeRoute(user.role));
+      return;
+    }
     loadData();
-  }, [claimFilter]);
+  }, [claimFilter, user, canViewAllFinance, canSubmitClaims, router, activeTab]);
 
   // Account form handlers
   const validateAccountForm = (): boolean => {
@@ -352,13 +365,15 @@ export default function FinancePage() {
           </button>
         </div>
 
-        {activeTab === "accounts" && (
+        {activeTab === "accounts" && canManageAccounts && (
           <>
             <div className="card-header">
               <h2>Chart of Accounts</h2>
-              <button className="btn-primary" onClick={() => setShowAccountForm(!showAccountForm)}>
-                {showAccountForm ? "Cancel" : "Add Account"}
-              </button>
+              {hasRole(["FinanceAdmin", "Admin"]) && (
+                <button className="btn-primary" onClick={() => setShowAccountForm(!showAccountForm)}>
+                  {showAccountForm ? "Cancel" : "Add Account"}
+                </button>
+              )}
             </div>
 
             {showAccountForm && (
@@ -533,7 +548,7 @@ export default function FinancePage() {
                                   <button className="btn-icon btn-submit" onClick={(e) => { e.stopPropagation(); handleSubmitClaim(claim.id); }}>📤</button>
                                 </>
                               )}
-                              {claim.status === "Submitted" && hasRole(["FinanceAdmin", "FinanceApprover", "Admin"]) && (
+                              {claim.status === "Submitted" && hasRole(["FinanceAdmin", "Admin"]) && (
                                 <>
                                   <button className="btn-icon btn-question" onClick={(e) => { e.stopPropagation(); handleOpenAskDetailsModal(claim.id); }}>❓</button>
                                   <button className="btn-icon btn-approve" onClick={(e) => { e.stopPropagation(); handleApproveClaim(claim.id); }}>✅</button>

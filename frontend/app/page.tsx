@@ -1,11 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAuthState } from "@/components/AuthProvider";
 
 export default function LandingPage() {
+  const router = useRouter();
+  const { user, loading } = useAuthState();
   const [scrollY, setScrollY] = useState(0);
   const [intersectionRatio, setIntersectionRatio] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace("/dashboard");
+    }
+  }, [loading, router, user]);
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
@@ -132,7 +142,7 @@ export default function LandingPage() {
           </nav>
           <div className="lp-nav-cta">
             <Link href="/login" className="lp-btn lp-btn-ghost">Sign in</Link>
-            <Link href="/register" className="lp-btn lp-btn-primary">Get started</Link>
+            <Link href={user ? "/dashboard" : "/register"} className="lp-btn lp-btn-primary">{user ? "Open dashboard" : "Get started"}</Link>
           </div>
         </div>
       </header>
@@ -157,7 +167,7 @@ export default function LandingPage() {
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
             </Link>
-            <Link href="/dashboard" className="lp-btn lp-btn-ghost lp-btn-lg">Explore live demo</Link>
+            <Link href="/login" className="lp-btn lp-btn-ghost lp-btn-lg">Sign in to dashboard</Link>
           </div>
           <div className="lp-hero-trust">
             <span className="lp-trust-item">✓ 14-day free trial</span>
@@ -401,8 +411,8 @@ export default function LandingPage() {
               <h4>Resources</h4>
               <a href="/dashboard">Live Demo</a>
               <a href="#workflow">Workflows</a>
-              <a href="#">Documentation</a>
-              <a href="#">API Reference</a>
+              <a href="#workflow">Documentation</a>
+              <a href="/dashboard">API Reference</a>
             </div>
           </nav>
         </div>

@@ -56,7 +56,15 @@ public class HrService
             throw new InvalidOperationException("Employee already has an approved leave overlapping this period.");
 
         leave.Approve();
-        await _leaves.UpdateAsync(leave, ct);
+        try
+        {
+            await _leaves.UpdateAsync(leave, ct);
+        }
+        catch (Exception ex)
+        {
+            // Re-throw with more context for debugging
+            throw new InvalidOperationException($"Failed to update leave request {leaveId}: {ex.Message}", ex);
+        }
     }
 
     /// <summary>Runs payroll for the period: sums monthly salaries of all employees.</summary>

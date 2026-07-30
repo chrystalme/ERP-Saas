@@ -83,11 +83,10 @@ export default function DashboardPage() {
   }, []);
 
   const handleActivityClick = (item: RecentActivityItem) => {
-    if (!item.id) return;
     const routes: Record<string, string> = {
-      JournalEntry: `/finance/journal-entries/${item.id}`,
-      PurchaseOrder: `/procurement/purchase-orders/${item.id}`,
-      LeaveRequest: `/hr/leave-requests/${item.id}`,
+      JournalEntry: "/finance?tab=journal-entries",
+      PurchaseOrder: "/procurement?tab=purchase-orders",
+      LeaveRequest: "/hr?tab=leave-requests",
     };
     const route = routes[item.type];
     if (route) {

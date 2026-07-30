@@ -2,19 +2,21 @@
 
 import React, { createContext, useContext, useEffect, ReactNode } from "react";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { initializeAuth, login as loginAction, logout as logoutAction, selectHasRole } from "@/lib/authSlice";
+import { initializeAuth, login as loginAction, logout as logoutAction } from "@/lib/authSlice";
 import type { UserRole } from "@/lib/authSlice";
 
+type AuthUser = {
+  id: string;
+  tenantId: string;
+  email: string;
+  role: UserRole;
+  employeeId?: string;
+};
+
 interface AuthContextType {
-  user: {
-    id: string;
-    tenantId: string;
-    email: string;
-    role: UserRole;
-    employeeId?: string;
-  } | null;
+  user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => void;
   hasRole: (roles: UserRole | UserRole[]) => boolean;
 }
@@ -31,15 +33,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [dispatch]);
 
   const login = async (email: string, password: string) => {
-    await dispatch(loginAction(email, password));
+    return await dispatch(loginAction(email, password));
   };
 
   const logout = () => {
     dispatch(logoutAction());
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
   };
 
   const hasRole = (roles: UserRole | UserRole[]) => {
-    return useAppSelector((state) => selectHasRole(state, roles));
+    if (!user) return false;
+    const roleArray = Array.isArray(roles) ? roles : [roles];
+    return roleArray.some((role) => role.toLowerCase() === user.role.toLowerCase());
   };
 
   const value = {

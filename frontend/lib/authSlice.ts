@@ -63,10 +63,8 @@ const authSlice = createSlice({
     },
     logout(state) {
       state.user = null;
+      state.loading = false;
       localStorage.removeItem("erp_token");
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
     },
   },
 });
@@ -105,16 +103,16 @@ export const login = (email: string, password: string) => async (dispatch: any) 
 
   const decoded = parseJwt(token);
   const userId = decoded?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] || "";
+  const user = {
+    id: userId,
+    tenantId,
+    email: userEmail,
+    role,
+    employeeId,
+  };
 
-  dispatch(
-    setUser({
-      id: userId,
-      tenantId,
-      email: userEmail,
-      role,
-      employeeId,
-    })
-  );
+  dispatch(setUser(user));
+  return user;
 };
 
 export const selectUser = (state: { auth: AuthState }) => state.auth.user;

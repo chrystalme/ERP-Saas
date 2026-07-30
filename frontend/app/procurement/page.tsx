@@ -240,17 +240,17 @@ export default function ProcurementPage() {
             <button className={activeTab === "purchase-orders" ? "btn-secondary active" : "btn-secondary"} onClick={() => setActiveTab("purchase-orders")}>
               Purchase Orders
             </button>
-            {activeTab === "suppliers" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
+            {activeTab === "suppliers" && hasRole(["ProcurementManager", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowSupplierForm(!showSupplierForm)}>
                 {showSupplierForm ? "Cancel" : "Add Supplier"}
               </button>
             )}
-            {activeTab === "categories" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
+            {activeTab === "categories" && hasRole(["ProcurementManager", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowCategoryForm(!showCategoryForm)}>
                 {showCategoryForm ? "Cancel" : "Add Category"}
               </button>
             )}
-            {activeTab === "purchase-orders" && hasRole(["ProcurementManager", "ProcurementApprover", "Admin"]) && (
+            {activeTab === "purchase-orders" && hasRole(["ProcurementManager", "Admin"]) && (
               <button className="btn-primary" onClick={() => setShowPoForm(!showPoForm)}>
                 {showPoForm ? "Cancel" : "Add Purchase Order"}
               </button>

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import { getRoleHomeRoute } from "@/lib/roleRoutes";
 import DevFillButton, { SAMPLE_LOGIN } from "@/components/DevFill";
 
 export default function LoginPage() {
@@ -20,8 +20,8 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
-      router.push("/dashboard");
+      const user = await login(email, password);
+      router.push(getRoleHomeRoute(user.role));
     } catch {
       setError("Invalid email or password.");
     } finally {
