@@ -140,7 +140,11 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, logout, hasRole } = useAuth();
 
-  if (!user) return null;
+  // Hide the app sidebar on marketing/auth landing pages so the landing page
+  // remains a public marketing surface even when a user session exists.
+  const PUBLIC_PATHS = ["/", "/login", "/register", "/_not-found"];
+  const basePath = (pathname || "/").split("?")[0];
+  if (!user || PUBLIC_PATHS.includes(basePath)) return null;
 
   const isAdmin = hasRole(["Admin", "SuperAdmin"]);
 
