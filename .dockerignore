@@ -6,8 +6,42 @@
 # Testing
 **/coverage
 
+# Frontend workspace
+frontend/node_modules
+frontend/.next/cache
+frontend/.next/static/**
+!frontend/.next/static/chunks/**
+!frontend/.next/static/css/**
+!frontend/.next/static/media/**
+!frontend/.next/static/chunks/app/**
+!frontend/.next/static/chunks/pages/**
+!frontend/.next/static/chunks/webpack.js
+!frontend/.next/static/chunks/main-app.js
+!frontend/.next/static/chunks/app/layout.js
+!frontend/.next/static/chunks/app/page.js
+!frontend/.next/server/app/**
+!frontend/.next/server/pages/**
+!frontend/.next/server/server-reference-manifest.js
+!frontend/.next/server/server-reference-manifest.prod.js
+!frontend/.next/server/app-paths-manifest.js
+!frontend/.next/server/middleware-manifest.js
+!frontend/.next/server/metadata-manifest.js
+!frontend/.next/server/interception-routes-manifest.js
+!frontend/.next/server/server-manifest.js
+!frontend/.next/server/required-server-files.json
+!frontend/.next/server/app-build-manifest.js
+!frontend/.next/server/app-path-routes-manifest.js
+!frontend/.next/server/app-route-trie.js
+!frontend/.next/server/flight-manifest.js
+!frontend/.next/server/font-manifest.json
+!frontend/.next/server/font-manifest.json.gz
+!frontend/.next/server/server-reference-manifest.js
+!frontend/.next/server/server-reference-manifest.prod.js
+
 # Next.js
 **/.next/
+!frontend/.next/
+!frontend/.next/**
 **/out/
 **/build
 

@@ -1,114 +1,173 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { useAuthState } from "@/components/AuthProvider";
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useAuthState } from '@/components/AuthProvider';
 
 export default function LandingPage() {
   const router = useRouter();
   const { user, loading } = useAuthState();
   const [scrollY, setScrollY] = useState(0);
-  const [intersectionRatio, setIntersectionRatio] = useState<Record<string, number>>({});
+  const [intersectionRatio, setIntersectionRatio] = useState<
+    Record<string, number>
+  >({});
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/dashboard");
+      router.replace('/dashboard');
     }
   }, [loading, router, user]);
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   // Intersection observer for scroll animations
   useEffect(() => {
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          setIntersectionRatio((prev) => ({
+      entries => {
+        entries.forEach(entry => {
+          setIntersectionRatio(prev => ({
             ...prev,
             [entry.target.id]: entry.intersectionRatio,
           }));
         });
       },
-      { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1], rootMargin: "0px 0px -50px 0px" }
+      {
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+        rootMargin: '0px 0px -50px 0px',
+      },
     );
 
-    document.querySelectorAll("[data-reveal]").forEach((el) => observer.observe(el));
+    document
+      .querySelectorAll('[data-reveal]')
+      .forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
   const moduleData = [
     {
-      key: "finance",
-      label: "Finance",
-      description: "Double-entry ledger, multi-currency journal entries, automated reconciliations, and real-time P&L visibility.",
+      key: 'finance',
+      label: 'Finance',
+      description:
+        'Double-entry ledger, multi-currency journal entries, automated reconciliations, and real-time P&L visibility.',
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
           <path d="M7 12l3 3 5-5" />
         </svg>
       ),
-      accent: "#2563eb",
-      bg: "rgba(37, 99, 235, 0.08)",
-      border: "rgba(37, 99, 235, 0.2)",
-      features: ["Chart of Accounts", "Journal Entries", "Expense Claims", "Multi-currency"],
-      href: "/finance",
+      accent: '#2563eb',
+      bg: 'rgba(37, 99, 235, 0.08)',
+      border: 'rgba(37, 99, 235, 0.2)',
+      features: [
+        'Chart of Accounts',
+        'Journal Entries',
+        'Expense Claims',
+        'Multi-currency',
+      ],
+      href: '/finance',
     },
     {
-      key: "inventory",
-      label: "Inventory",
-      description: "Products, warehouses, stock levels, movements, and reorder points — all tracked in real time across locations.",
+      key: 'inventory',
+      label: 'Inventory',
+      description:
+        'Products, warehouses, stock levels, movements, and reorder points — all tracked in real time across locations.',
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
           <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
           <line x1="12" y1="22.08" x2="12" y2="12" />
         </svg>
       ),
-      accent: "#10b981",
-      bg: "rgba(16, 185, 129, 0.08)",
-      border: "rgba(16, 185, 129, 0.2)",
-      features: ["Products & SKUs", "Multi-warehouse", "Stock Movements", "Reorder Alerts"],
-      href: "/inventory",
+      accent: '#10b981',
+      bg: 'rgba(16, 185, 129, 0.08)',
+      border: 'rgba(16, 185, 129, 0.2)',
+      features: [
+        'Products & SKUs',
+        'Multi-warehouse',
+        'Stock Movements',
+        'Reorder Alerts',
+      ],
+      href: '/inventory',
     },
     {
-      key: "procurement",
-      label: "Procurement",
-      description: "Suppliers, purchase orders, approval workflows, and receiving — from requisition to invoice matching.",
+      key: 'procurement',
+      label: 'Procurement',
+      description:
+        'Suppliers, purchase orders, approval workflows, and receiving — from requisition to invoice matching.',
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 23 16z" />
           <line x1="12" y1="22" x2="12" y2="12" />
           <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
         </svg>
       ),
-      accent: "#f59e0b",
-      bg: "rgba(245, 158, 11, 0.08)",
-      border: "rgba(245, 158, 11, 0.2)",
-      features: ["Supplier Portal", "Purchase Orders", "Approvals", "3-way Matching"],
-      href: "/procurement",
+      accent: '#f59e0b',
+      bg: 'rgba(245, 158, 11, 0.08)',
+      border: 'rgba(245, 158, 11, 0.2)',
+      features: [
+        'Supplier Portal',
+        'Purchase Orders',
+        'Approvals',
+        '3-way Matching',
+      ],
+      href: '/procurement',
     },
     {
-      key: "hr",
-      label: "Human Resources",
-      description: "Departments, employees, leave management, expense claims, and payroll — all connected to finance.",
+      key: 'hr',
+      label: 'Human Resources',
+      description:
+        'Departments, employees, leave management, expense claims, and payroll — all connected to finance.',
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
       ),
-      accent: "#8b5cf6",
-      bg: "rgba(139, 92, 246, 0.08)",
-      border: "rgba(139, 92, 246, 0.2)",
-      features: ["Employee Directory", "Leave Requests", "Expense Claims", "Payroll"],
-      href: "/hr",
+      accent: '#8b5cf6',
+      bg: 'rgba(139, 92, 246, 0.08)',
+      border: 'rgba(139, 92, 246, 0.2)',
+      features: [
+        'Employee Directory',
+        'Leave Requests',
+        'Expense Claims',
+        'Payroll',
+      ],
+      href: '/hr',
     },
   ];
 
@@ -116,19 +175,51 @@ export default function LandingPage() {
     <div className="landing">
       {/* Animated background */}
       <div className="bg-ambient" aria-hidden="true">
-        <div className="orb orb-1" style={{ transform: `translate(${scrollY * 0.15}px, ${scrollY * -0.08}px)` }} />
-        <div className="orb orb-2" style={{ transform: `translate(${scrollY * -0.1}px, ${scrollY * 0.12}px)` }} />
-        <div className="orb orb-3" style={{ transform: `translate(${scrollY * 0.05}px, ${scrollY * -0.15}px)` }} />
+        <div
+          className="orb orb-1"
+          style={{
+            transform: `translate(${scrollY * 0.15}px, ${scrollY * -0.08}px)`,
+          }}
+        />
+        <div
+          className="orb orb-2"
+          style={{
+            transform: `translate(${scrollY * -0.1}px, ${scrollY * 0.12}px)`,
+          }}
+        />
+        <div
+          className="orb orb-3"
+          style={{
+            transform: `translate(${scrollY * 0.05}px, ${scrollY * -0.15}px)`,
+          }}
+        />
         <div className="grid-overlay" />
       </div>
 
       {/* Navigation */}
-      <header className="lp-nav" style={{ background: scrollY > 20 ? "rgba(31, 41, 51, 0.95)" : "transparent" }}>
+      <header
+        className="lp-nav"
+        style={{
+          background: scrollY > 20 ? 'rgba(31, 41, 51, 0.95)' : 'transparent',
+        }}
+      >
         <div className="lp-nav-inner">
-          <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
+          <Link
+            href="/"
+            className="lp-brand"
+            aria-label="ERP SaaS Home"
+          >
             <span className="lp-logo" aria-hidden="true">
               <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
-                <rect x="4" y="4" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2" />
+                <rect
+                  x="4"
+                  y="4"
+                  width="24"
+                  height="24"
+                  rx="6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
                 <path d="M10 10h12v12H10z" fill="currentColor" />
                 <path d="M13 13h6v6H13z" fill="#1f2933" />
               </svg>
@@ -141,8 +232,15 @@ export default function LandingPage() {
             <a href="#philosophy">Philosophy</a>
           </nav>
           <div className="lp-nav-cta">
-            <Link href="/login" className="lp-btn lp-btn-ghost">Sign in</Link>
-            <Link href={user ? "/dashboard" : "/register"} className="lp-btn lp-btn-primary">{user ? "Open dashboard" : "Get started"}</Link>
+            <Link href="/login" className="lp-btn lp-btn-ghost">
+              Sign in
+            </Link>
+            <Link
+              href={user ? '/dashboard' : '/register'}
+              className="lp-btn lp-btn-primary"
+            >
+              {user ? 'Open dashboard' : 'Get started'}
+            </Link>
           </div>
         </div>
       </header>
@@ -157,59 +255,92 @@ export default function LandingPage() {
             <span className="lp-accent">one connected system</span>
           </h1>
           <p className="lp-subtitle">
-            Finance, inventory, procurement, and HR — purpose-built modules that share data,
-            workflows, and a single source of truth. No more spreadsheets. No more silos.
+            Finance, inventory, procurement, and HR — purpose-built modules that
+            share data, workflows, and a single source of truth. No more
+            spreadsheets. No more silos.
           </p>
           <div className="lp-hero-actions">
             <Link href="/register" className="lp-btn lp-btn-primary lp-btn-lg">
               Start free trial
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 8, transition: "transform 0.2s" }}>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ marginLeft: 8, transition: 'transform 0.2s' }}
+              >
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
             </Link>
-            <Link href="/login" className="lp-btn lp-btn-ghost lp-btn-lg">Sign in to dashboard</Link>
+            <Link href="/login" className="lp-btn lp-btn-ghost lp-btn-lg">
+              Sign in to dashboard
+            </Link>
           </div>
           <div className="lp-hero-trust">
             <span className="lp-trust-item">✓ 14-day free trial</span>
-            <span className="lp-trust-divider" aria-hidden="true">·</span>
+            <span className="lp-trust-divider" aria-hidden="true">
+              ·
+            </span>
             <span className="lp-trust-item">✓ No credit card</span>
-            <span className="lp-trust-divider" aria-hidden="true">·</span>
+            <span className="lp-trust-divider" aria-hidden="true">
+              ·
+            </span>
             <span className="lp-trust-item">✓ Cancel anytime</span>
           </div>
         </div>
         <div className="lp-hero-visual" aria-hidden="true">
           <div className="dashboard-preview">
             <div className="preview-header">
-              <div className="preview-dots"><span></span><span></span><span></span></div>
+              <div className="preview-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
             </div>
             <div className="preview-grid">
               <div className="preview-card finance">
                 <div className="preview-card-header">
-                  <span className="dot" style={{ background: "#2563eb" }} />
+                  <span className="dot" style={{ background: '#2563eb' }} />
                   <span>Revenue vs Expenses</span>
                 </div>
-                <div className="preview-chart" style={{ '--accent': '#2563eb' } as React.CSSProperties} />
+                <div
+                  className="preview-chart"
+                  style={{ '--accent': '#2563eb' } as React.CSSProperties}
+                />
               </div>
               <div className="preview-card inventory">
                 <div className="preview-card-header">
                   <span className="dot" style={{ background: '#10b981' }} />
                   <span>Stock Levels</span>
                 </div>
-                <div className="preview-chart" style={{ '--accent': '#10b981' } as React.CSSProperties} />
+                <div
+                  className="preview-chart"
+                  style={{ '--accent': '#10b981' } as React.CSSProperties}
+                />
               </div>
               <div className="preview-card procurement">
                 <div className="preview-card-header">
-                  <span className="dot" style={{ background: "#f59e0b" }} />
+                  <span className="dot" style={{ background: '#f59e0b' }} />
                   <span>Open POs</span>
                 </div>
-                <div className="preview-chart" style={{ '--accent': '#f59e0b' } as React.CSSProperties} />
+                <div
+                  className="preview-chart"
+                  style={{ '--accent': '#f59e0b' } as React.CSSProperties}
+                />
               </div>
               <div className="preview-card hr">
                 <div className="preview-card-header">
                   <span className="dot" style={{ background: '#8b5cf6' }} />
                   <span>Pending Leave</span>
                 </div>
-                <div className="preview-chart" style={{ '--accent': '#8b5cf6' } as React.CSSProperties} />
+                <div
+                  className="preview-chart"
+                  style={{ '--accent': '#8b5cf6' } as React.CSSProperties}
+                />
               </div>
             </div>
           </div>
@@ -222,8 +353,8 @@ export default function LandingPage() {
           <header className="lp-section-header">
             <h2 className="lp-section-title">Four modules. One platform.</h2>
             <p className="lp-section-sub">
-              Each module is powerful alone. Together, they eliminate the friction between
-              teams that slows growing companies down.
+              Each module is powerful alone. Together, they eliminate the
+              friction between teams that slows growing companies down.
             </p>
           </header>
           <div className="lp-module-grid">
@@ -231,33 +362,62 @@ export default function LandingPage() {
               <article
                 key={module.key}
                 className="lp-module-card"
-                style={{
-                  '--accent': module.accent,
-                  '--bg': module.bg,
-                  '--border': module.border,
-                  transitionDelay: `${index * 80}ms`,
-                } as React.CSSProperties}
+                style={
+                  {
+                    '--accent': module.accent,
+                    '--bg': module.bg,
+                    '--border': module.border,
+                    transitionDelay: `${index * 80}ms`,
+                  } as React.CSSProperties
+                }
                 data-reveal
                 id={`module-${module.key}`}
               >
-                <div className="module-icon" style={{ background: module.bg, borderColor: module.border }}>
+                <div
+                  className="module-icon"
+                  style={{ background: module.bg, borderColor: module.border }}
+                >
                   <span style={{ color: module.accent }}>{module.icon}</span>
                 </div>
                 <h3 className="module-title">{module.label}</h3>
                 <p className="module-description">{module.description}</p>
                 <ul className="module-features">
-                  {module.features.map((f) => (
+                  {module.features.map(f => (
                     <li key={f}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                       {f}
                     </li>
                   ))}
                 </ul>
-                <Link href={module.href} className="module-link" style={{ '--accent': module.accent } as React.CSSProperties}>
+                <Link
+                  href={module.href}
+                  className="module-link"
+                  style={{ '--accent': module.accent } as React.CSSProperties}
+                >
                   Explore {module.label}
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
                 </Link>
@@ -273,7 +433,8 @@ export default function LandingPage() {
           <header className="lp-section-header">
             <h2 className="lp-section-title">Workflows that span modules</h2>
             <p className="lp-section-sub">
-              Real business processes don't live in one department. ERP SaaS connects the dots automatically.
+              Real business processes don't live in one department. ERP SaaS
+              connects the dots automatically.
             </p>
           </header>
           <div className="lp-workflow">
@@ -281,7 +442,10 @@ export default function LandingPage() {
               <div className="step-number">1</div>
               <div className="step-content">
                 <h3>Procurement creates a PO</h3>
-                <p>Finance auto-creates a committed spend entry. Inventory reserves stock.</p>
+                <p>
+                  Finance auto-creates a committed spend entry. Inventory
+                  reserves stock.
+                </p>
               </div>
             </div>
             <div className="workflow-connector" aria-hidden="true" />
@@ -289,7 +453,10 @@ export default function LandingPage() {
               <div className="step-number">2</div>
               <div className="step-content">
                 <h3>Warehouse receives goods</h3>
-                <p>Stock levels update instantly. Procurement marks PO received. AP gets the invoice.</p>
+                <p>
+                  Stock levels update instantly. Procurement marks PO received.
+                  AP gets the invoice.
+                </p>
               </div>
             </div>
             <div className="workflow-connector" aria-hidden="true" />
@@ -297,7 +464,10 @@ export default function LandingPage() {
               <div className="step-number">3</div>
               <div className="step-content">
                 <h3>AP matches & pays</h3>
-                <p>3-way match (PO, receipt, invoice). Journal entry posts. Cash flow forecast updates.</p>
+                <p>
+                  3-way match (PO, receipt, invoice). Journal entry posts. Cash
+                  flow forecast updates.
+                </p>
               </div>
             </div>
             <div className="workflow-connector" aria-hidden="true" />
@@ -305,7 +475,10 @@ export default function LandingPage() {
               <div className="step-number">4</div>
               <div className="step-content">
                 <h3>HR submits expense claim</h3>
-                <p>Manager approves. Finance reimburses. Payroll deducts. GL updates automatically.</p>
+                <p>
+                  Manager approves. Finance reimburses. Payroll deducts. GL
+                  updates automatically.
+                </p>
               </div>
             </div>
           </div>
@@ -316,50 +489,93 @@ export default function LandingPage() {
       <section className="lp-section" id="philosophy" data-reveal>
         <div className="lp-section-inner">
           <header className="lp-section-header">
-            <h2 className="lp-section-title">Built for how teams actually work</h2>
+            <h2 className="lp-section-title">
+              Built for how teams actually work
+            </h2>
             <p className="lp-section-sub">
-              We opinionated the hard choices so you don't have to configure your way to clarity.
+              We opinionated the hard choices so you don't have to configure
+              your way to clarity.
             </p>
           </header>
           <div className="lp-principles">
             <article className="principle" data-reveal id="principle-1">
               <div className="principle-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 </svg>
               </div>
               <h3>Convention over configuration</h3>
-              <p>Sensible defaults for account structures, approval chains, and numbering series. Override only what you need.</p>
+              <p>
+                Sensible defaults for account structures, approval chains, and
+                numbering series. Override only what you need.
+              </p>
             </article>
             <article className="principle" data-reveal id="principle-2">
               <div className="principle-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <circle cx="12" cy="12" r="10" />
                   <path d="M12 6v6l4 2" />
                 </svg>
               </div>
               <h3>Real-time by default</h3>
-              <p>No batch jobs, no overnight sync. When warehouse receives stock, finance sees it. When manager approves, payroll knows.</p>
+              <p>
+                No batch jobs, no overnight sync. When warehouse receives stock,
+                finance sees it. When manager approves, payroll knows.
+              </p>
             </article>
             <article className="principle" data-reveal id="principle-3">
               <div className="principle-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                   <path d="M9 12l2 2 4-4" />
                 </svg>
               </div>
               <h3>Audit trail on everything</h3>
-              <p>Every change — who, when, what before, what after. Immutable logs for compliance, debugging, and peace of mind.</p>
+              <p>
+                Every change — who, when, what before, what after. Immutable
+                logs for compliance, debugging, and peace of mind.
+              </p>
             </article>
             <article className="principle" data-reveal id="principle-4">
               <div className="principle-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
                   <path d="M8 21h8M12 17v4" />
                 </svg>
               </div>
               <h3>Multi-tenant, single-codebase</h3>
-              <p>Your data is isolated. Your upgrades are instant. No "custom version" drift. Everyone on the same release, always.</p>
+              <p>
+                Your data is isolated. Your upgrades are instant. No "custom
+                version" drift. Everyone on the same release, always.
+              </p>
             </article>
           </div>
         </div>
@@ -369,10 +585,26 @@ export default function LandingPage() {
       <section className="lp-cta" data-reveal id="cta">
         <div className="lp-cta-inner">
           <h2>Ready to consolidate?</h2>
-          <p>Spin up the full stack in minutes. Explore a live, data-rich environment with sample data across all four modules.</p>
-          <Link href="/register" className="lp-btn lp-btn-primary lp-btn-lg lp-cta-btn">
+          <p>
+            Spin up the full stack in minutes. Explore a live, data-rich
+            environment with sample data across all four modules.
+          </p>
+          <Link
+            href="/register"
+            className="lp-btn lp-btn-primary lp-btn-lg lp-cta-btn"
+          >
             Create your workspace
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </Link>
@@ -383,15 +615,28 @@ export default function LandingPage() {
       <footer className="lp-footer" role="contentinfo">
         <div className="lp-footer-inner">
           <div className="lp-footer-brand">
-            <Link href="/" className="lp-logo" aria-label="ERP SaaS Home">
-              <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
-                <rect x="4" y="4" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2" />
-                <path d="M10 10h12v12H10z" fill="currentColor" />
-                <path d="M13 13h6v6H13z" fill="#1f2933" />
-              </svg>
+            <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
+              <span className="lp-logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
+                  <rect
+                    x="4"
+                    y="4"
+                    width="24"
+                    height="24"
+                    rx="6"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path d="M10 10h12v12H10z" fill="currentColor" />
+                  <path d="M13 13h6v6H13z" fill="#1f2933" />
+                </svg>
+              </span>
               <span>ERP SaaS</span>
             </Link>
-            <p>Unified operations platform for finance, inventory, procurement, and HR.</p>
+            <p>
+              Unified operations platform for finance, inventory, procurement,
+              and HR.
+            </p>
           </div>
           <nav className="lp-footer-links" aria-label="Footer navigation">
             <div className="footer-column">
@@ -417,7 +662,9 @@ export default function LandingPage() {
           </nav>
         </div>
         <div className="lp-footer-bottom">
-          <span>© {new Date().getFullYear()} ERP SaaS. All rights reserved.</span>
+          <span>
+            © {new Date().getFullYear()} ERP SaaS. All rights reserved.
+          </span>
           <div className="lp-footer-legal">
             <a href="#">Privacy</a>
             <a href="#">Terms</a>
@@ -449,7 +696,11 @@ export default function LandingPage() {
         }
 
         .landing {
-          font-family: "Inter", system-ui, -apple-system, sans-serif;
+          font-family:
+            'Inter',
+            system-ui,
+            -apple-system,
+            sans-serif;
           color: var(--fg);
           background: var(--bg);
           min-height: 100vh;
@@ -478,7 +729,11 @@ export default function LandingPage() {
         .orb-1 {
           width: 500px;
           height: 500px;
-          background: radial-gradient(circle at 30% 30%, #2563eb, transparent 70%);
+          background: radial-gradient(
+            circle at 30% 30%,
+            #2563eb,
+            transparent 70%
+          );
           top: -150px;
           right: -150px;
         }
@@ -486,7 +741,11 @@ export default function LandingPage() {
         .orb-2 {
           width: 400px;
           height: 400px;
-          background: radial-gradient(circle at 70% 70%, #10b981, transparent 70%);
+          background: radial-gradient(
+            circle at 70% 70%,
+            #10b981,
+            transparent 70%
+          );
           bottom: -100px;
           left: -100px;
         }
@@ -494,7 +753,11 @@ export default function LandingPage() {
         .orb-3 {
           width: 300px;
           height: 300px;
-          background: radial-gradient(circle at 50% 50%, #8b5cf6, transparent 70%);
+          background: radial-gradient(
+            circle at 50% 50%,
+            #8b5cf6,
+            transparent 70%
+          );
           top: 40%;
           left: 50%;
           transform: translate(-50%, -50%);
@@ -508,7 +771,11 @@ export default function LandingPage() {
             linear-gradient(rgba(37, 99, 235, 0.03) 1px, transparent 1px),
             linear-gradient(90deg, rgba(37, 99, 235, 0.03) 1px, transparent 1px);
           background-size: 60px 60px;
-          mask-image: radial-gradient(ellipse 80% 80% at 50% 20%, black 30%, transparent 70%);
+          mask-image: radial-gradient(
+            ellipse 80% 80% at 50% 20%,
+            black 30%,
+            transparent 70%
+          );
         }
 
         /* ===== Navigation ===== */
@@ -533,6 +800,7 @@ export default function LandingPage() {
         .lp-brand {
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 10px;
           font-weight: 700;
           font-size: 20px;
@@ -561,7 +829,7 @@ export default function LandingPage() {
         }
 
         .lp-links a::after {
-          content: "";
+          content: '';
           position: absolute;
           bottom: -4px;
           left: 0;
@@ -640,7 +908,11 @@ export default function LandingPage() {
           z-index: 1;
           padding: 100px 24px 140px;
           background:
-            radial-gradient(ellipse 80% 60% at 50% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 60%),
+            radial-gradient(
+              ellipse 80% 60% at 50% 0%,
+              rgba(37, 99, 235, 0.08) 0%,
+              transparent 60%
+            ),
             var(--bg);
         }
 
@@ -666,8 +938,14 @@ export default function LandingPage() {
         }
 
         @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(16px); }
-          to { opacity: 1; transform: translateY(0); }
+          from {
+            opacity: 0;
+            transform: translateY(16px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
         .lp-title {
@@ -756,9 +1034,15 @@ export default function LandingPage() {
           background: var(--border);
         }
 
-        .preview-dots span:first-child { background: #ef4444; }
-        .preview-dots span:nth-child(2) { background: #f59e0b; }
-        .preview-dots span:last-child { background: #22c55e; }
+        .preview-dots span:first-child {
+          background: #ef4444;
+        }
+        .preview-dots span:nth-child(2) {
+          background: #f59e0b;
+        }
+        .preview-dots span:last-child {
+          background: #22c55e;
+        }
 
         .preview-grid {
           display: grid;
@@ -772,7 +1056,9 @@ export default function LandingPage() {
           border: 1px solid var(--border);
           border-radius: 12px;
           padding: 16px;
-          transition: transform 0.2s, box-shadow 0.2s;
+          transition:
+            transform 0.2s,
+            box-shadow 0.2s;
         }
 
         .preview-card:hover {
@@ -813,7 +1099,7 @@ export default function LandingPage() {
         }
 
         .preview-chart::before {
-          content: "";
+          content: '';
           position: absolute;
           bottom: 0;
           left: 0;
@@ -821,7 +1107,18 @@ export default function LandingPage() {
           height: 60%;
           background: linear-gradient(180deg, transparent, var(--accent));
           opacity: 0.3;
-          clip-path: polygon(0 100%, 10% 80%, 25% 90%, 40% 60%, 55% 75%, 70% 50%, 85% 65%, 100% 40%, 100% 100%, 0 100%);
+          clip-path: polygon(
+            0 100%,
+            10% 80%,
+            25% 90%,
+            40% 60%,
+            55% 75%,
+            70% 50%,
+            85% 65%,
+            100% 40%,
+            100% 100%,
+            0 100%
+          );
         }
 
         /* ===== Section Base ===== */
@@ -883,13 +1180,17 @@ export default function LandingPage() {
         }
 
         .lp-module-card::before {
-          content: "";
+          content: '';
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
           height: 4px;
-          background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, white));
+          background: linear-gradient(
+            90deg,
+            var(--accent),
+            color-mix(in srgb, var(--accent) 60%, white)
+          );
           transform: scaleX(0);
           transform-origin: left;
           transition: transform 0.4s ease;
@@ -1011,7 +1312,7 @@ export default function LandingPage() {
         }
 
         .workflow-step:not(:last-child)::after {
-          content: "";
+          content: '';
           position: absolute;
           top: 36px;
           right: -24px;
@@ -1073,13 +1374,18 @@ export default function LandingPage() {
             display: flex;
             flex: 1;
             height: 2px;
-            background: linear-gradient(90deg, var(--accent), transparent 50%, var(--accent));
+            background: linear-gradient(
+              90deg,
+              var(--accent),
+              transparent 50%,
+              var(--accent)
+            );
             position: relative;
             margin-top: 18px;
           }
 
           .workflow-connector::before {
-            content: "";
+            content: '';
             position: absolute;
             top: -4px;
             left: 50%;
@@ -1162,12 +1468,20 @@ export default function LandingPage() {
         }
 
         .lp-cta::before {
-          content: "";
+          content: '';
           position: absolute;
           inset: 0;
           background:
-            radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 50%),
-            radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            radial-gradient(
+              circle at 20% 20%,
+              rgba(37, 99, 235, 0.15) 0%,
+              transparent 50%
+            ),
+            radial-gradient(
+              circle at 80% 80%,
+              rgba(139, 92, 246, 0.1) 0%,
+              transparent 50%
+            );
           pointer-events: none;
         }
 
@@ -1226,9 +1540,10 @@ export default function LandingPage() {
           max-width: 320px;
         }
 
-        .lp-footer .lp-logo {
-          display: inline-flex;
+        .lp-footer .lp-brand {
+          display: flex;
           align-items: center;
+          justify-content: center;
           gap: 10px;
           font-weight: 700;
           font-size: 20px;
@@ -1303,8 +1618,9 @@ export default function LandingPage() {
         [data-reveal] {
           opacity: 0;
           transform: translateY(32px);
-          transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-                      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+          transition:
+            opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+            transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         [data-reveal].is-visible {
@@ -1313,37 +1629,86 @@ export default function LandingPage() {
         }
 
         /* Stagger delays for grid items */
-        .lp-module-grid [data-reveal]:nth-child(1) { transition-delay: 0ms; }
-        .lp-module-grid [data-reveal]:nth-child(2) { transition-delay: 80ms; }
-        .lp-module-grid [data-reveal]:nth-child(3) { transition-delay: 160ms; }
-        .lp-module-grid [data-reveal]:nth-child(4) { transition-delay: 240ms; }
+        .lp-module-grid [data-reveal]:nth-child(1) {
+          transition-delay: 0ms;
+        }
+        .lp-module-grid [data-reveal]:nth-child(2) {
+          transition-delay: 80ms;
+        }
+        .lp-module-grid [data-reveal]:nth-child(3) {
+          transition-delay: 160ms;
+        }
+        .lp-module-grid [data-reveal]:nth-child(4) {
+          transition-delay: 240ms;
+        }
 
-        .lp-principles [data-reveal]:nth-child(1) { transition-delay: 0ms; }
-        .lp-principles [data-reveal]:nth-child(2) { transition-delay: 80ms; }
-        .lp-principles [data-reveal]:nth-child(3) { transition-delay: 160ms; }
-        .lp-principles [data-reveal]:nth-child(4) { transition-delay: 240ms; }
+        .lp-principles [data-reveal]:nth-child(1) {
+          transition-delay: 0ms;
+        }
+        .lp-principles [data-reveal]:nth-child(2) {
+          transition-delay: 80ms;
+        }
+        .lp-principles [data-reveal]:nth-child(3) {
+          transition-delay: 160ms;
+        }
+        .lp-principles [data-reveal]:nth-child(4) {
+          transition-delay: 240ms;
+        }
 
-        .lp-workflow [data-reveal]:nth-child(1) { transition-delay: 0ms; }
-        .lp-workflow [data-reveal]:nth-child(2) { transition-delay: 100ms; }
-        .lp-workflow [data-reveal]:nth-child(3) { transition-delay: 200ms; }
-        .lp-workflow [data-reveal]:nth-child(4) { transition-delay: 300ms; }
+        .lp-workflow [data-reveal]:nth-child(1) {
+          transition-delay: 0ms;
+        }
+        .lp-workflow [data-reveal]:nth-child(2) {
+          transition-delay: 100ms;
+        }
+        .lp-workflow [data-reveal]:nth-child(3) {
+          transition-delay: 200ms;
+        }
+        .lp-workflow [data-reveal]:nth-child(4) {
+          transition-delay: 300ms;
+        }
 
         /* ===== Responsive ===== */
         @media (max-width: 900px) {
-          .lp-links { display: none; }
-          .lp-hero { padding: 72px 20px 100px; }
-          .preview-grid { grid-template-columns: repeat(2, 1fr); }
-          .lp-section { padding: 72px 20px; }
-          .lp-footer-inner { grid-template-columns: 1fr; gap: 32px; }
-          .lp-footer-links { grid-template-columns: repeat(2, 1fr); }
-          .lp-footer-bottom { flex-direction: column; gap: 16px; text-align: center; }
+          .lp-links {
+            display: none;
+          }
+          .lp-hero {
+            padding: 72px 20px 100px;
+          }
+          .preview-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .lp-section {
+            padding: 72px 20px;
+          }
+          .lp-footer-inner {
+            grid-template-columns: 1fr;
+            gap: 32px;
+          }
+          .lp-footer-links {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .lp-footer-bottom {
+            flex-direction: column;
+            gap: 16px;
+            text-align: center;
+          }
         }
 
         @media (max-width: 640px) {
-          .lp-module-grid { grid-template-columns: 1fr; }
-          .lp-principles { grid-template-columns: 1fr; }
-          .lp-footer-links { grid-template-columns: 1fr; }
-          .preview-grid { grid-template-columns: 1fr; }
+          .lp-module-grid {
+            grid-template-columns: 1fr;
+          }
+          .lp-principles {
+            grid-template-columns: 1fr;
+          }
+          .lp-footer-links {
+            grid-template-columns: 1fr;
+          }
+          .preview-grid {
+            grid-template-columns: 1fr;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1352,7 +1717,9 @@ export default function LandingPage() {
             transform: none;
             transition: none;
           }
-          .orb { transition: none; }
+          .orb {
+            transition: none;
+          }
         }
       `}</style>
     </div>

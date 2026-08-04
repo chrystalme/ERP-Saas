@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const apiTarget = process.env.API_PROXY_TARGET || "http://localhost:5173";
+const apiTarget = process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_PROXY_TARGET || "http://api:5173";
 
 const nextConfig = {
   async rewrites() {

@@ -15,9 +15,10 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Listen on all interfaces at 5173 so both the host and the Next.js frontend
-// container (on the compose network) can reach /api. Override via ASPNETCORE_URLS.
-var listenUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://+:5173";
+// Listen on all interfaces at 5173, and also 8080 for ASP.NET Core images that inject ASPNETCORE_HTTP_PORTS.
+var listenUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS")
+    ?? Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS")
+    ?? "http://+:5173;http://+:8080";
 builder.WebHost.UseUrls(listenUrls);
 
 // Strongly-typed config

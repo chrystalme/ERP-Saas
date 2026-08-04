@@ -1,29 +1,21 @@
 # ---- Dependencies ----
-FROM node:20-alpine AS deps
+FROM node:20-bookworm-slim AS deps
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json* ./
-RUN npm install
-
-# ---- Build ----
-FROM node:20-alpine AS build
-WORKDIR /app
-# The Next.js server proxies /api -> the API container (compose service name).
-# Baked at build time so the rewrite points at `api`, not localhost, in the image.
-ENV API_PROXY_TARGET=http://api:5173
-COPY --from=deps /app/node_modules ./node_modules
-COPY frontend/ ./
-RUN npm run build
+RUN npm ci --no-audit --no-fund --ignore-scripts
 
 # ---- Runtime ----
-FROM node:20-alpine AS runtime
+FROM node:20-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV API_PROXY_TARGET=http://api:5173
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/.next ./.next
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/next.config.js ./next.config.js
-RUN apk add --no-cache curl
+COPY --from=deps /app/node_modules ./node_modules
+COPY frontend/package.json ./package.json
+COPY frontend/next.config.js ./next.config.js
+COPY frontend/.next ./.next
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 3000
 CMD ["npm", "run", "start"]

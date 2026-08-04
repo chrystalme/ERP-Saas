@@ -21,10 +21,11 @@ COPY --from=build /app ./
 # Program.cs resolves ContentRootPath/../../scripts -> /scripts inside the container.
 COPY scripts/ /scripts/
 
-ENV ASPNETCORE_URLS=http://+:5173
-EXPOSE 5173
-RUN apt-get update \ 
-	&& apt-get install -y --no-install-recommends curl \ 
-	&& rm -rf /var/lib/apt/lists/*
+ENV ASPNETCORE_URLS=http://+:5173;http://+:8080
+EXPOSE 5173 8080
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
-ENTRYPOINT ["dotnet", "ErpSaaSApi.dll"]
+ENTRYPOINT ["dotnet"]
+CMD ["ErpSaaSApi.dll"]
