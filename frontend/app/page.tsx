@@ -198,10 +198,7 @@ export default function LandingPage() {
 
       {/* Navigation */}
       <header
-        className="lp-nav"
-        style={{
-          background: scrollY > 20 ? 'rgba(31, 41, 51, 0.95)' : 'transparent',
-        }}
+        className={`lp-nav ${scrollY > 20 ? "scrolled" : ""}`}
       >
         <div className="lp-nav-inner">
           <Link
@@ -783,9 +780,14 @@ export default function LandingPage() {
           position: sticky;
           top: 0;
           z-index: 100;
-          backdrop-filter: blur(12px);
           border-bottom: 1px solid transparent;
           transition: all 0.3s ease;
+        }
+
+        .lp-nav.scrolled {
+          backdrop-filter: blur(12px);
+          background: rgba(31, 41, 51, 0.95);
+          border-bottom-color: var(--border);
         }
 
         .lp-nav-inner {
