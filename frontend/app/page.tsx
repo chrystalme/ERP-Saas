@@ -196,52 +196,6 @@ export default function LandingPage() {
         <div className="grid-overlay" />
       </div>
 
-      {/* Navigation */}
-      <header
-        className={`lp-nav ${scrollY > 20 ? "scrolled" : ""}`}
-      >
-        <div className="lp-nav-inner">
-          <Link
-            href="/"
-            className="lp-brand"
-            aria-label="ERP SaaS Home"
-          >
-            <span className="lp-logo" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
-                <rect
-                  x="4"
-                  y="4"
-                  width="24"
-                  height="24"
-                  rx="6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path d="M10 10h12v12H10z" fill="currentColor" />
-                <path d="M13 13h6v6H13z" fill="#1f2933" />
-              </svg>
-            </span>
-            <span>ERP SaaS</span>
-          </Link>
-          <nav className="lp-links" aria-label="Main navigation">
-            <a href="#modules">Modules</a>
-            <a href="#workflow">Workflow</a>
-            <a href="#philosophy">Philosophy</a>
-          </nav>
-          <div className="lp-nav-cta">
-            <Link href="/login" className="lp-btn lp-btn-ghost">
-              Sign in
-            </Link>
-            <Link
-              href={user ? '/dashboard' : '/register'}
-              className="lp-btn lp-btn-primary"
-            >
-              {user ? 'Open dashboard' : 'Get started'}
-            </Link>
-          </div>
-        </div>
-      </header>
-
       {/* Hero */}
       <section className="lp-hero" data-reveal id="hero">
         <div className="lp-hero-inner">
