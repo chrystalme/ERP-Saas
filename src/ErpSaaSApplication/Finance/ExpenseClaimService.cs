@@ -184,14 +184,11 @@ public class ExpenseClaimService
     public async Task<ExpenseClaimDto> AskForDetailsAsync(Guid tenantId, Guid claimId, string detailsRequest, CancellationToken ct = default)
     {
         var claim = await GetClaimOrThrow(tenantId, claimId);
-        if (claim.Status != ExpenseClaimStatus.Submitted)
-            throw new InvalidOperationException("Only submitted claims can be questioned for details.");
 
-        // Add the details request to rejection reason field temporarily, or we could add a new field
-        // For now, let's use the existing RejectionReason field but with a prefix to indicate it's a question
-        claim.RejectionReason = $"[DETAILS REQUEST] {detailsRequest}";
-        claim.UpdatedAt = DateTime.UtcNow;
-        
+        // Domain rule: send a submitted claim back to Draft (preserving the
+        // requested detail as a note) so the claimant can edit and resubmit.
+        claim.AskForDetails(detailsRequest);
+
         await _repo.UpdateAsync(claim);
         return ToDto(claim);
     }

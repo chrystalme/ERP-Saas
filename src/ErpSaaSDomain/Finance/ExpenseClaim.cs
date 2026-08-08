@@ -107,6 +107,11 @@ public class ExpenseClaim : Entity, ITenantScoped, IAuditable
         if (string.IsNullOrWhiteSpace(detailsRequest))
             throw new ArgumentException("Details request is required.");
 
+        // Send back to Draft so the claimant can edit and resubmit; preserve the
+        // requested detail as the review note so the claimant knows what to fix.
+        Status = ExpenseClaimStatus.Draft;
+        ApprovedById = null;
+        ApprovedAt = null;
         RejectionReason = $"[DETAILS REQUEST] {detailsRequest}";
         UpdatedAt = DateTime.UtcNow;
     }
