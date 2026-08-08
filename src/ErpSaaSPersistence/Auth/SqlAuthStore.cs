@@ -75,9 +75,9 @@ public class SqlAuthStore : IAuthStore
         var hash = AuthPasswords.Hash(password);
         var userId = Guid.NewGuid();
         await conn.ExecuteAsync(
-            "INSERT INTO erp.Users (Id, TenantId, Username, PasswordHash, Role, CreatedAt) VALUES (@id,@t,@u,@h,'admin',SYSUTCDATETIME())",
-            new { id = userId, t = tenantId, u = email, h = hash });
+            "INSERT INTO erp.Users (Id, TenantId, Username, PasswordHash, Role, CreatedAt) VALUES (@id,@t,@u,@h,@role,SYSUTCDATETIME())",
+            new { id = userId, t = tenantId, u = email, h = hash, role = "Admin" });
 
-        return (userId, tenantId, email, "admin", null);
+        return (userId, tenantId, email, "Admin", null);
     }
 }

@@ -26,7 +26,7 @@ public class InMemoryAuthStore : IAuthStore
             throw new InvalidOperationException("Username already exists for this tenant.");
 
         var userId = Guid.NewGuid();
-        _users[email] = (userId, tenantId, AuthPasswords.Hash(password), "admin", null);
-        return Task.FromResult((userId, tenantId, email, "admin", (Guid?)null));
+        _users[email] = (userId, tenantId, AuthPasswords.Hash(password), "Admin", null);
+        return Task.FromResult((userId, tenantId, email, "Admin", (Guid?)null));
     }
 }
