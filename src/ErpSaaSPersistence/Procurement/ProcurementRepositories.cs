@@ -258,7 +258,7 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
         await using var conn = await Db.CreateConnectionAsync(ct);
         var sql = @"
             SELECT c.Id as CategoryId, c.Name as CategoryName,
-                   SUM(pol.Quantity * pol.UnitPrice * po.ExchangeRate) as TotalSpend,
+                   COALESCE(SUM(pol.Quantity * pol.UnitPrice * po.ExchangeRate), 0) as TotalSpend,
                    COUNT(DISTINCT po.Id) as POCount
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.Suppliers s ON po.SupplierId = s.Id
@@ -268,7 +268,9 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             GROUP BY c.Id, c.Name";
         var rows = await conn.QueryAsync(sql, new { tenantId });
         var list = rows.Select(r => new SpendByCategoryDtoInternal(
-            r.CategoryId, r.CategoryName, (decimal)r.TotalSpend, (int)r.POCount, 0
+            r.CategoryId is DBNull or null ? Guid.Empty : (Guid)r.CategoryId,
+            r.CategoryName is DBNull or null ? "Uncategorized" : (string)r.CategoryName,
+            (decimal)r.TotalSpend, (int)r.POCount, 0
         )).ToList();
         
         var total = list.Sum(x => x.TotalSpend);
@@ -306,9 +308,9 @@ public class PurchaseOrderRepository : DapperRepository<PurchaseOrder>, IPurchas
             FROM erp.PurchaseOrders po
             LEFT JOIN erp.PurchaseOrderLines pol ON pol.PurchaseOrderId = po.Id
             WHERE po.TenantId = @tenantId
-            GROUP BY po.Id, po.PoNumber, po.Status, po.OrderDate, po.CurrencyCode
+            GROUP BY po.Id, po.PoNumber, po.Status, po.OrderDate, po.CurrencyCode, po.CreatedAt
             ORDER BY po.CreatedAt DESC
-            LIMIT @limit";
+            OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY";
         var rows = await conn.QueryAsync(sql, new { tenantId, limit });
         return rows.Select(r => new RecentPoActivityDtoInternal(
             r.PoId, r.PoNumber, r.Type, r.Date, r.Status.ToString(), (decimal)r.Amount, (string)r.CurrencyCode

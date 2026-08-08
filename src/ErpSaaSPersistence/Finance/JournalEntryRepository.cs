@@ -181,7 +181,7 @@ public class JournalEntryRepository : DapperRepository<JournalEntry>, IJournalEn
               {dateFilter}
             GROUP BY a.Id, a.Code, a.Name
             ORDER BY TotalAmount DESC
-            LIMIT @limit";
+            OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY";
         var rows = await conn.QueryAsync(sql, parameters);
         return rows.Select(r => new TopExpenseAccountDto(
             r.AccountId, r.AccountCode, r.AccountName, (decimal)r.TotalAmount, (int)r.TransactionCount

@@ -218,7 +218,7 @@ public class StockLevelRepository : DapperRepository<StockLevel>, IStockLevelRep
               AND NOT EXISTS (
                   SELECT 1 FROM erp.StockMovements sm 
                   WHERE sm.ProductId = sl.ProductId 
-                    AND sm.WarehouseId = sl.WarehouseId 
+                    AND (sm.FromWarehouseId = sl.WarehouseId OR sm.ToWarehouseId = sl.WarehouseId)
                     AND sm.OccurredOn >= @cutoffDate
                     AND sm.TenantId = sl.TenantId
               )";
@@ -283,7 +283,7 @@ public class StockMovementRepository : DapperRepository<StockMovement>, IStockMo
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var rows = await conn.QueryAsync(
-            @"SELECT * FROM erp.StockMovements WHERE TenantId = @tenantId AND ProductId = @productId ORDER BY OccurredOn DESC LIMIT @limit",
+            @"SELECT * FROM erp.StockMovements WHERE TenantId = @tenantId AND ProductId = @productId ORDER BY OccurredOn DESC OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY",
             new { tenantId, productId, limit });
         return rows.Select(Map).ToList();
     }
@@ -292,7 +292,7 @@ public class StockMovementRepository : DapperRepository<StockMovement>, IStockMo
     {
         await using var conn = await Db.CreateConnectionAsync(ct);
         var rows = await conn.QueryAsync(
-            @"SELECT * FROM erp.StockMovements WHERE TenantId = @tenantId ORDER BY OccurredOn DESC LIMIT @limit",
+            @"SELECT * FROM erp.StockMovements WHERE TenantId = @tenantId ORDER BY OccurredOn DESC OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY",
             new { tenantId, limit });
         return rows.Select(Map).ToList();
     }

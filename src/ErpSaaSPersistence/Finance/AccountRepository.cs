@@ -61,7 +61,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
                 COALESCE(SUM(CASE WHEN jel.Side = 0 THEN jel.Amount ELSE 0 END), 0) as DebitBalance,
                 COALESCE(SUM(CASE WHEN jel.Side = 1 THEN jel.Amount ELSE 0 END), 0) as CreditBalance
             FROM erp.Accounts a
-            LEFT JOIN erp.JournalEntryLines jel ON jel.AccountId = a.Id
+            LEFT JOIN erp.JournalLines jel ON jel.AccountId = a.Id
             LEFT JOIN erp.JournalEntries je ON je.Id = jel.JournalEntryId AND je.TenantId = a.TenantId AND je.Status = 1 AND je.EntryDate <= @asOfDate
             WHERE a.TenantId = @tenantId
             GROUP BY a.Id, a.Code, a.Name, a.Type
@@ -81,7 +81,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
         var sql = @"
             SELECT COALESCE(SUM(jel.Amount * 
                 CASE WHEN jel.Side = 0 THEN 1 ELSE -1 END), 0)
-            FROM erp.JournalEntryLines jel
+            FROM erp.JournalLines jel
             JOIN erp.JournalEntries je ON je.Id = jel.JournalEntryId
             JOIN erp.Accounts a ON a.Id = jel.AccountId
             WHERE je.TenantId = @tenantId 
@@ -102,7 +102,7 @@ public class AccountRepository : DapperRepository<Account>, IAccountRepository
                 a.Type as AccountType,
                 COALESCE(SUM(jel.Amount * CASE WHEN jel.Side = 0 THEN 1 ELSE -1 END), 0) as Balance
             FROM erp.Accounts a
-            LEFT JOIN erp.JournalEntryLines jel ON jel.AccountId = a.Id
+            LEFT JOIN erp.JournalLines jel ON jel.AccountId = a.Id
             LEFT JOIN erp.JournalEntries je ON je.Id = jel.JournalEntryId AND je.TenantId = a.TenantId AND je.Status = 1 AND je.EntryDate <= @asOfDate
             WHERE a.TenantId = @tenantId
             GROUP BY a.Id, a.Code, a.Name, a.Type
