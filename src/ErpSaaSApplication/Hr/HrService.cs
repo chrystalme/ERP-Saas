@@ -1,4 +1,5 @@
 using ErpSaaSDomain.Hr;
+using ErpSaaSApplication.Hr.Dtos;
 
 namespace ErpSaaSApplication.Hr;
 
@@ -67,6 +68,42 @@ public class HrService
         }
     }
 
+    public async Task RejectLeaveAsync(Guid tenantId, Guid leaveId, CancellationToken ct = default)
+    {
+        var leave = await _leaves.GetByIdAsync(leaveId, tenantId, ct) ?? throw new KeyNotFoundException("Leave request not found.");
+        leave.Reject();
+        await _leaves.UpdateAsync(leave, ct);
+    }
+
+    public async Task<HrDashboardDto> GetDashboardAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        var employees = await _employees.GetAllAsync(tenantId, ct);
+        var departments = await _departments.GetAllAsync(tenantId, ct);
+        var leaves = await _leaves.GetAllAsync(tenantId, ct);
+
+        var employeesByDepartment = departments
+            .Select(d => new HrDepartmentCountDto(d.Name, employees.Count(e => e.DepartmentId == d.Id)))
+            .ToList();
+
+        // Simplify: one year of annual leave per employee, subtract days from approved leaves (capped at 0).
+        var leaveBalance = employees
+            .Select(e =>
+            {
+                var approvedDays = leaves
+                    .Where(l => l.EmployeeId == e.Id && l.Status == LeaveStatus.Approved)
+                    .Sum(l => (int)(l.EndDate - l.StartDate).TotalDays + 1);
+                return new HrLeaveBalanceDto(e.Id, e.FullName, Math.Max(0, 20 - approvedDays));
+            })
+            .ToList();
+
+        return new HrDashboardDto(
+            employees.Count,
+            departments.Count,
+            leaves.Count(l => l.Status == LeaveStatus.Pending),
+            employeesByDepartment,
+            leaveBalance);
+    }
+
     /// <summary>Runs payroll for the period: sums monthly salaries of all employees.</summary>
     public async Task<PayrollRun> RunPayrollAsync(Guid tenantId, int periodMonth, int periodYear, CancellationToken ct = default)
     {
@@ -85,4 +122,25 @@ public class HrService
 
     public async Task<IReadOnlyList<LeaveRequest>> ListLeaveRequestsAsync(Guid tenantId, CancellationToken ct = default)
         => await _leaves.GetAllAsync(tenantId, ct);
+
+    public async Task<IReadOnlyList<LeaveRequestDto>> ListLeaveRequestDtosAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        var leaves = await _leaves.GetAllAsync(tenantId, ct);
+        var employees = await _employees.GetAllAsync(tenantId, ct);
+        var empName = employees.ToDictionary(e => e.Id, e => e.FullName);
+
+        return leaves
+            .OrderBy(l => l.StartDate)
+            .Select(l => new LeaveRequestDto(
+                l.Id,
+                l.EmployeeId,
+                empName.TryGetValue(l.EmployeeId, out var name) ? name : "Unknown",
+                l.StartDate,
+                l.EndDate,
+                (int)(l.EndDate - l.StartDate).TotalDays + 1,
+                l.Reason,
+                l.Status.ToString(),
+                l.CreatedAt))
+            .ToList();
+    }
 }

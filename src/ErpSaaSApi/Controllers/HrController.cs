@@ -47,8 +47,12 @@ public class HrController : ControllerBase
     public async Task<IActionResult> RequestLeave(CreateLeaveDto dto, CancellationToken ct)
     {
         var l = await _hr.RequestLeaveAsync(TenantId, dto.EmployeeId, dto.StartDate, dto.EndDate, dto.Reason, ct);
-        return CreatedAtAction(nameof(RequestLeave), new { id = l.Id }, l);
+        return CreatedAtAction(nameof(ListLeaveRequests), new { id = l.Id }, l);
     }
+
+    [HttpGet("leave-requests")]
+    public async Task<IActionResult> ListLeaveRequests(CancellationToken ct)
+        => Ok(await _hr.ListLeaveRequestDtosAsync(TenantId, ct));
 
     [HttpPost("leave-requests/{id:guid}/approve")]
     public async Task<IActionResult> ApproveLeave(Guid id, CancellationToken ct)
@@ -56,6 +60,17 @@ public class HrController : ControllerBase
         await _hr.ApproveLeaveAsync(TenantId, id, ct);
         return NoContent();
     }
+
+    [HttpPost("leave-requests/{id:guid}/reject")]
+    public async Task<IActionResult> RejectLeave(Guid id, CancellationToken ct)
+    {
+        await _hr.RejectLeaveAsync(TenantId, id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> Dashboard(CancellationToken ct)
+        => Ok(await _hr.GetDashboardAsync(TenantId, ct));
 
     [HttpPost("payroll-runs")]
     public async Task<IActionResult> RunPayroll([FromQuery] int month, [FromQuery] int year, CancellationToken ct)
