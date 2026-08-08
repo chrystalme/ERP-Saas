@@ -102,8 +102,8 @@ export interface DashboardSummary {
     departmentCount: number;
     pendingLeaveCount: number;
   };
-  monthlySeries: MonthlyAggregate[];
-  expenseBreakdown: { account: string; type: string }[];
+  monthlySeries: { month: string; revenue: number; expense: number }[];
+  expenseBreakdown: { account: string; type: string; amount?: number }[];
   moduleActivity: {
     finance: number;
     inventory: number;
@@ -321,7 +321,7 @@ export interface LeaveRequest {
   id: string;
   employeeId: string;
   employeeName: string;
-  leaveType: "Annual" | "Sick" | "Unpaid" | "Other";
+  leaveType?: "Annual" | "Sick" | "Unpaid" | "Other";
   startDate: string;
   endDate: string;
   daysRequested: number;
@@ -463,8 +463,8 @@ export const inventoryApi = {
 export const procurementApi = {
   listSuppliers: () => api.get<Supplier[]>("/procurement/suppliers"),
   createSupplier: (dto: CreateSupplierDto) => api.post<Supplier>("/procurement/suppliers", dto),
-  listSupplierCategories: () => api.get<SupplierCategory[]>("/procurement/categories"),
-  createSupplierCategory: (dto: CreateSupplierCategoryDto) => api.post<SupplierCategory>("/procurement/categories", dto),
+  listSupplierCategories: () => api.get<SupplierCategory[]>("/procurement/supplier-categories"),
+  createSupplierCategory: (dto: CreateSupplierCategoryDto) => api.post<SupplierCategory>("/procurement/supplier-categories", dto),
   listPurchaseOrders: (status?: string) => api.get<PurchaseOrder[]>("/procurement/purchase-orders", { params: { status } }),
   createPurchaseOrder: (dto: CreatePurchaseOrderDto) => api.post<PurchaseOrder>("/procurement/purchase-orders", dto),
   receivePO: (dto: ReceivePoDto) => api.post("/procurement/purchase-orders/receive", dto),

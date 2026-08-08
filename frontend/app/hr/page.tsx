@@ -195,7 +195,7 @@ export default function HrPage() {
     }
   };
 
-  const leaveTypeBadge = (type: string) => {
+  const leaveTypeBadge = (type?: string) => {
     switch (type) {
       case "Annual": return "badge-annual";
       case "Sick": return "badge-sick";

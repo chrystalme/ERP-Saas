@@ -109,11 +109,11 @@ export default function DashboardPage() {
 
   const { kpis, monthlySeries, expenseBreakdown, moduleActivity, recentActivity } = summary;
 
-  // Prepare pie chart data from expense accounts
+  // Prepare pie chart data from expense accounts (use real amounts when present)
   const pieData = expenseBreakdown.length > 0
     ? expenseBreakdown.map((e, i) => ({
         name: e.account.split(" ")[0],
-        value: Math.max(1, 100 - i * 15),
+        value: e.amount && e.amount > 0 ? e.amount : Math.max(1, 100 - i * 15),
         fullName: e.account,
         color: ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16"][i % 5],
       }))
@@ -131,7 +131,7 @@ export default function DashboardPage() {
 
   const monthlyData = monthlySeries.length > 0
     ? monthlySeries.map(m => ({
-        month: `${m.year}-${String(m.month).padStart(2, "0")}`,
+        month: m.month,
         revenue: m.revenue,
         expense: m.expense,
       }))
