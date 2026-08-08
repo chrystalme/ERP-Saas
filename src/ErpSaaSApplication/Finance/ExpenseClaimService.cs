@@ -117,22 +117,19 @@ public class ExpenseClaimService
         return ToDto(claim);
     }
 
-    public async Task<ExpenseClaimDto> ApproveAsync(Guid tenantId, Guid claimId, Guid approverId, CancellationToken ct = default)
+    public async Task<ExpenseClaimDto> ApproveAsync(Guid tenantId, Guid claimId, Guid? approverId, CancellationToken ct = default)
     {
         var claim = await GetClaimOrThrow(tenantId, claimId);
         if (claim.Status != ExpenseClaimStatus.Submitted)
             throw new InvalidOperationException("Only submitted claims can be approved.");
 
-        var approver = await _employeeRepo.GetByIdAsync(approverId, tenantId);
-        if (approver == null)
-            throw new InvalidOperationException("Approver not found.");
-
+        // The approver identity is optional (a tenant Admin may have no linked employee).
         claim.Approve(approverId);
         await _repo.UpdateAsync(claim);
         return ToDto(claim);
     }
 
-    public async Task<ExpenseClaimDto> RejectAsync(Guid tenantId, Guid claimId, Guid rejectorId, string reason, CancellationToken ct = default)
+    public async Task<ExpenseClaimDto> RejectAsync(Guid tenantId, Guid claimId, string reason, CancellationToken ct = default)
     {
         var claim = await GetClaimOrThrow(tenantId, claimId);
         if (claim.Status != ExpenseClaimStatus.Submitted)

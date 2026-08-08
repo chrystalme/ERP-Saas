@@ -23,7 +23,17 @@ public class FinanceController : ControllerBase
     }
 
     private Guid TenantId => Guid.Parse(_ctx.HttpContext!.User.FindFirst("tenant_id")!.Value);
-    private Guid EmployeeId => Guid.Parse(_ctx.HttpContext!.User.FindFirst("employee_id")!.Value);
+
+    // The current user's linked employee, when present. Not every role (e.g. a
+    // tenant Admin) has an employee_id claim, so this is genuinely optional.
+    private Guid? EmployeeId
+    {
+        get
+        {
+            var claim = _ctx.HttpContext!.User.FindFirst("employee_id")?.Value;
+            return string.IsNullOrEmpty(claim) ? (Guid?)null : Guid.Parse(claim);
+        }
+    }
 
     [HttpPost("accounts")]
     [Authorize(Policy = "FinanceAdmin")]
@@ -97,8 +107,11 @@ public class FinanceController : ControllerBase
     [Authorize(Policy = "Employee")]
     public async Task<IActionResult> CreateExpenseClaim(CreateExpenseClaimDto dto, CancellationToken ct)
     {
-        // Auto-set employee ID from current user's linked employee
-        var claim = await _expenseClaims.CreateAsync(TenantId, EmployeeId, dto.ClaimDate, dto.Description, dto.CurrencyCode, dto.ExchangeRate, ct);
+        // Auto-set employee ID from current user's linked employee.
+        if (!EmployeeId.HasValue)
+            return BadRequest(new { error = "Your account is not linked to an employee, so you cannot submit an expense claim." });
+
+        var claim = await _expenseClaims.CreateAsync(TenantId, EmployeeId.Value, dto.ClaimDate, dto.Description, dto.CurrencyCode, dto.ExchangeRate, ct);
         return CreatedAtAction(nameof(GetExpenseClaim), new { id = claim.Id }, claim);
     }
 
@@ -120,7 +133,10 @@ public class FinanceController : ControllerBase
     [Authorize(Policy = "Employee")]
     public async Task<IActionResult> GetMyExpenseClaims(CancellationToken ct)
     {
-        var claims = await _expenseClaims.GetByEmployeeAsync(TenantId, EmployeeId, ct);
+        if (!EmployeeId.HasValue)
+            return Ok(Array.Empty<ExpenseClaimDto>());
+
+        var claims = await _expenseClaims.GetByEmployeeAsync(TenantId, EmployeeId.Value, ct);
         return Ok(claims);
     }
 
@@ -168,7 +184,7 @@ public class FinanceController : ControllerBase
     [Authorize(Policy = "FinanceApprover")]
     public async Task<IActionResult> RejectExpenseClaim(Guid id, RejectExpenseClaimDto dto, CancellationToken ct)
     {
-        var claim = await _expenseClaims.RejectAsync(TenantId, id, EmployeeId, dto.Reason, ct);
+        var claim = await _expenseClaims.RejectAsync(TenantId, id, dto.Reason, ct);
         return Ok(claim);
     }
 

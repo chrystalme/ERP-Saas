@@ -75,7 +75,7 @@ public class ExpenseClaim : Entity, ITenantScoped, IAuditable
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void Approve(Guid approverId)
+    public void Approve(Guid? approverId)
     {
         if (Status != ExpenseClaimStatus.Submitted)
             throw new InvalidOperationException("Only submitted claims can be approved.");
