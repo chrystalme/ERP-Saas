@@ -9,7 +9,6 @@ export default function LandingPage() {
   const router = useRouter();
   const { user, loading } = useAuthState();
   const [scrollY, setScrollY] = useState(0);
-  const [intersectionRatio, setIntersectionRatio] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!loading && user) {
@@ -23,26 +22,46 @@ export default function LandingPage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Intersection observer for scroll animations
+  // Intersection observer for scroll animations. Adds the `is-visible` class
+  // that CSS uses to fade content in. Any element already in the viewport is
+  // revealed immediately so the page is never blank even before a scroll.
   useEffect(() => {
+    const revealAll = () =>
+      document.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('is-visible'));
+
+    if (typeof IntersectionObserver === 'undefined') {
+      revealAll();
+      return;
+    }
+
     const observer = new IntersectionObserver(
       entries => {
         entries.forEach(entry => {
-          setIntersectionRatio(prev => ({
-            ...prev,
-            [entry.target.id]: entry.intersectionRatio,
-          }));
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
         });
       },
-      {
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
-        rootMargin: '0px 0px -50px 0px',
-      },
+      { threshold: 0.15, rootMargin: '0px 0px -60px 0px' },
     );
 
-    document
-      .querySelectorAll('[data-reveal]')
-      .forEach(el => observer.observe(el));
+    const elements = document.querySelectorAll('[data-reveal]');
+    elements.forEach(el => observer.observe(el));
+
+    // Safety net: reveal anything already on screen immediately (e.g. hero).
+    const revealVisible = () => {
+      elements.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          el.classList.add('is-visible');
+          observer.unobserve(el);
+        }
+      });
+    };
+    revealVisible();
+    requestAnimationFrame(revealVisible);
+
     return () => observer.disconnect();
   }, []);
 
@@ -193,6 +212,44 @@ export default function LandingPage() {
         />
         <div className="grid-overlay" />
       </div>
+
+      {/* Navigation */}
+      <header className={`lp-nav ${scrollY > 20 ? "scrolled" : ""}`}>
+        <div className="lp-nav-inner">
+          <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
+            <span className="lp-logo" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
+                <rect
+                  x="4"
+                  y="4"
+                  width="24"
+                  height="24"
+                  rx="6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <path d="M10 10h12v12H10z" fill="currentColor" />
+                <path d="M13 13h6v6H13z" fill="#1f2933" />
+              </svg>
+            </span>
+            <span>ERP SaaS</span>
+          </Link>
+          <nav className="lp-links" aria-label="Main navigation">
+            <a href="/finance">Finance</a>
+            <a href="/inventory">Inventory</a>
+            <a href="/procurement">Procurement</a>
+            <a href="/hr">Human Resources</a>
+          </nav>
+          <div className="lp-nav-cta">
+            <Link href="/login" className="lp-btn lp-btn-ghost">
+              Log in
+            </Link>
+            <Link href="/register" className="lp-btn lp-btn-primary">
+              Register
+            </Link>
+          </div>
+        </div>
+      </header>
 
       {/* Hero */}
       <section className="lp-hero" data-reveal id="hero">
@@ -669,8 +726,8 @@ export default function LandingPage() {
         .orb {
           position: absolute;
           border-radius: 50%;
-          filter: blur(80px);
-          opacity: 0.4;
+          filter: blur(48px);
+          opacity: 0.3;
           transition: transform 0.3s ease-out;
           will-change: transform;
         }
@@ -710,7 +767,7 @@ export default function LandingPage() {
           top: 40%;
           left: 50%;
           transform: translate(-50%, -50%);
-          opacity: 0.25;
+          opacity: 0.18;
         }
 
         .grid-overlay {
@@ -732,14 +789,15 @@ export default function LandingPage() {
           position: sticky;
           top: 0;
           z-index: 100;
+          background: var(--bg);
           border-bottom: 1px solid transparent;
           transition: all 0.3s ease;
         }
 
         .lp-nav.scrolled {
-          backdrop-filter: blur(12px);
-          background: rgba(31, 41, 51, 0.95);
+          background: var(--bg-alt);
           border-bottom-color: var(--border);
+          box-shadow: 0 1px 12px rgba(15, 23, 42, 0.06);
         }
 
         .lp-nav-inner {
