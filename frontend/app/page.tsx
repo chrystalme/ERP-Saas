@@ -9,9 +9,7 @@ export default function LandingPage() {
   const router = useRouter();
   const { user, loading } = useAuthState();
   const [scrollY, setScrollY] = useState(0);
-  const [intersectionRatio, setIntersectionRatio] = useState<
-    Record<string, number>
-  >({});
+  const [intersectionRatio, setIntersectionRatio] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!loading && user) {
