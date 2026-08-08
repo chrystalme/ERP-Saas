@@ -3,7 +3,8 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: 'Y'
-      SA_PASSWORD: 'REPLACE_WITH_LOCAL_SA_PASSWORD'
+      MSSQL_SA_PASSWORD: 'REPLACE_WITH_LOCAL_SA_PASSWORD'
+      MSSQL_PID: 'Developer'
     healthcheck:
       test:
         [
