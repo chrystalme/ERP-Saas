@@ -155,6 +155,9 @@ public class FinanceService
         )).ToList();
     }
 
+    public async Task<IReadOnlyList<ExpenseBreakdownDto>> GetTopExpensesAsync(Guid tenantId, CancellationToken ct = default)
+        => await GetExpenseBreakdownAsync(tenantId, ct);
+
     private async Task<IReadOnlyList<AgedPayablesDto>> GetAgedPayablesAsync(Guid tenantId, CancellationToken ct)
     {
         var aged = await _invoices.GetAgedPayablesAsync(tenantId, ct);

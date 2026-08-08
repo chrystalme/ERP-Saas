@@ -61,6 +61,11 @@ public class FinanceController : ControllerBase
     public async Task<IActionResult> ListDraftEntries(CancellationToken ct)
         => Ok(await _finance.ListDraftEntriesAsync(TenantId, ct));
 
+    [HttpGet("monthly-aggregates")]
+    [Authorize(Policy = "FinanceView")]
+    public async Task<IActionResult> GetMonthlyAggregates(CancellationToken ct)
+        => Ok(await _finance.GetMonthlyAggregatesAsync(TenantId, ct));
+
     [HttpPost("invoices")]
     [Authorize(Policy = "FinanceAdmin")]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceDto dto, CancellationToken ct)
@@ -152,7 +157,7 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("expense-claims/{id:guid}/approve")]
-    [Authorize(Policy = "FinanceAdmin")]
+    [Authorize(Policy = "FinanceApprover")]
     public async Task<IActionResult> ApproveExpenseClaim(Guid id, CancellationToken ct)
     {
         var claim = await _expenseClaims.ApproveAsync(TenantId, id, EmployeeId, ct);
@@ -160,7 +165,7 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("expense-claims/{id:guid}/reject")]
-    [Authorize(Policy = "FinanceAdmin")]
+    [Authorize(Policy = "FinanceApprover")]
     public async Task<IActionResult> RejectExpenseClaim(Guid id, RejectExpenseClaimDto dto, CancellationToken ct)
     {
         var claim = await _expenseClaims.RejectAsync(TenantId, id, EmployeeId, dto.Reason, ct);
@@ -168,7 +173,7 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("expense-claims/{id:guid}/ask-details")]
-    [Authorize(Policy = "FinanceAdmin")]
+    [Authorize(Policy = "FinanceApprover")]
     public async Task<IActionResult> AskForDetails(Guid id, [FromBody] AskForDetailsDto dto, CancellationToken ct)
     {
         var claim = await _expenseClaims.AskForDetailsAsync(TenantId, id, dto.DetailsRequest, ct);
@@ -176,7 +181,7 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("expense-claims/{id:guid}/pay")]
-    [Authorize(Policy = "FinanceAdmin")]
+    [Authorize(Policy = "FinanceApprover")]
     public async Task<IActionResult> PayExpenseClaim(Guid id, CancellationToken ct)
     {
         var claim = await _expenseClaims.PayAsync(TenantId, id, ct);

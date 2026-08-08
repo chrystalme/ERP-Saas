@@ -88,10 +88,10 @@ public class DashboardController : ControllerBase
             })
             .ToList();
 
-        // Expense breakdown by account type (from accounts with expense type)
-        var expenseAccounts = accounts.Where(a => a.Type == ErpSaaSDomain.Finance.AccountType.Expense).ToList();
-        var expenseBreakdown = expenseAccounts
-            .Select(a => new { account = a.Code + " " + a.Name, type = a.Type.ToString() })
+        // Expense breakdown by account (real totals from journal entries).
+        var topExpenses = await _finance.GetTopExpensesAsync(tenantId, ct);
+        var expenseBreakdown = topExpenses
+            .Select(a => new { account = a.AccountCode + " " + a.AccountName, type = "Expense", amount = a.Amount })
             .ToList();
 
         // Module activity counts
