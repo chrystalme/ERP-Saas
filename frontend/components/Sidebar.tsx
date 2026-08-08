@@ -144,7 +144,6 @@ export function Sidebar() {
   // remains a public marketing surface even when a user session exists.
   const PUBLIC_PATHS = ["/", "/login", "/register", "/_not-found"];
   const basePath = (pathname || "/").split("?")[0];
-  if (!user || PUBLIC_PATHS.includes(basePath)) return null;
 
   const isAdmin = hasRole(["Admin", "SuperAdmin"]);
 
@@ -161,6 +160,13 @@ export function Sidebar() {
       } as NavGroup;
     }).filter((item) => item.kind !== "group" || item.children.length > 0);
   }, [hasRole]);
+
+  // NOTE: the early return MUST stay below all hooks (useState, useMemo) to
+  // keep the hook order stable between renders. Returning before useMemo above
+  // caused "React error #310: Rendered more hooks than during the previous
+  // render" whenever a user logged in (null user -> logged-in user).
+  if (!user || PUBLIC_PATHS.includes(basePath)) return null;
+
 
   const toggleItem = (label: string) => {
     setExpandedItems((prev) =>
@@ -475,13 +481,13 @@ export function Sidebar() {
           text-align: center;
         }
 
-        main {
+        :global(main) {
           margin-left: 260px;
           transition: margin-left 0.3s ease;
           min-height: 100vh;
         }
 
-        .sidebar.collapsed ~ main {
+        :global(.sidebar.collapsed) ~ :global(main) {
           margin-left: 72px;
         }
 
@@ -494,8 +500,8 @@ export function Sidebar() {
             transform: translateX(0);
           }
 
-          main { margin-left: 0; }
-          .sidebar.collapsed ~ main { margin-left: 0; }
+          :global(main) { margin-left: 0; }
+          :global(.sidebar.collapsed) ~ :global(main) { margin-left: 0; }
         }
       `}</style>
     </>

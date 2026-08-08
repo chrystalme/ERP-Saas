@@ -128,9 +128,9 @@ export interface Product {
   name: string;
   description?: string;
   unitOfMeasure: string;
-  standardCost: number;
-  averageCost: number;
-  isActive: boolean;
+  standardCost?: number | null;
+  defaultReorderPoint?: number | null;
+  defaultMaxLevel?: number | null;
   createdAt: string;
 }
 
@@ -209,9 +209,9 @@ export interface Product {
   name: string;
   description?: string;
   unitOfMeasure: string;
-  standardCost: number;
-  averageCost: number;
-  isActive: boolean;
+  standardCost?: number | null;
+  defaultReorderPoint?: number | null;
+  defaultMaxLevel?: number | null;
   createdAt: string;
 }
 

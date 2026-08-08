@@ -317,15 +317,12 @@ export default function InventoryPage() {
                       <th>Name</th>
                       <th>UOM</th>
                       <th>Std Cost</th>
-                      <th>Avg Cost</th>
-                      <th>Status</th>
                     </>
                   ) : (
                     <>
                       <th>Code</th>
                       <th>Name</th>
                       <th>Address</th>
-                      <th>Status</th>
                     </>
                   )}
                 </tr>
@@ -334,7 +331,7 @@ export default function InventoryPage() {
                 {activeTab === "products" ? (
                   products.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="empty-state">No products found. Create your first product.</td>
+                      <td colSpan={4} className="empty-state">No products found. Create your first product.</td>
                     </tr>
                   ) : (
                     products.map((p) => (
@@ -342,18 +339,14 @@ export default function InventoryPage() {
                         <td><code>{p.sku}</code></td>
                         <td>{p.name}</td>
                         <td>{p.unitOfMeasure}</td>
-                        <td>${p.standardCost.toFixed(2)}</td>
-                        <td>${p.averageCost.toFixed(2)}</td>
-                        <td><span className={p.isActive ? "badge badge-active" : "badge badge-inactive"}>
-                          {p.isActive ? "Active" : "Inactive"}
-                        </span></td>
+                        <td>{p.standardCost != null ? `$${p.standardCost.toFixed(2)}` : "—"}</td>
                       </tr>
                     ))
                   )
                 ) : (
                   warehouses.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="empty-state">No warehouses found. Create your first warehouse.</td>
+                      <td colSpan={3} className="empty-state">No warehouses found. Create your first warehouse.</td>
                     </tr>
                   ) : (
                     warehouses.map((w) => (
@@ -361,9 +354,6 @@ export default function InventoryPage() {
                         <td><code>{w.code}</code></td>
                         <td>{w.name}</td>
                         <td>{w.address || "—"}</td>
-                        <td><span className={w.isActive ? "badge badge-active" : "badge badge-inactive"}>
-                          {w.isActive ? "Active" : "Inactive"}
-                        </span></td>
                       </tr>
                     ))
                   )
