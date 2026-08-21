@@ -15,7 +15,8 @@ public class JournalEntryRepository : DapperRepository<JournalEntry>, IJournalEn
     {
         Id = r.Id,
         CreatedAt = r.CreatedAt,
-        UpdatedAt = r.UpdatedAt
+        UpdatedAt = r.UpdatedAt,
+        Status = (JournalStatus)r.Status
     };
 
     protected override async Task<int> InsertAsync(SqlConnection conn, JournalEntry e, CancellationToken ct)
