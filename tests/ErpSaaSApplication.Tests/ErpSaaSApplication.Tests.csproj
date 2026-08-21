@@ -18,9 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\ErpSaaSDomain\ErpSaaSDomain.csproj" />
-    <ProjectReference Include="..\..\src\ErpSaaSApplication\ErpSaaSApplication.csproj" />
-  </ItemGroup>
+      <ProjectReference Include="..\..\src\ErpSaaSDomain\ErpSaaSDomain.csproj" />
+      <ProjectReference Include="..\..\src\ErpSaaSApplication\ErpSaaSApplication.csproj" />
+      <ProjectReference Include="..\..\src\ErpSaaSPersistence\ErpSaaSPersistence.csproj" />
+    </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
