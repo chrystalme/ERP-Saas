@@ -10,8 +10,9 @@
 #   ./scripts/run-sqlserver-local.sh                                  # mssql/server:2022-latest
 #   IMAGE=mcr.microsoft.com/azure-sql-edge:latest ./scripts/run-sqlserver-local.sh
 #
-# Requires: docker, the .NET SDK, and (for the wait loop) sqlcmd inside the
-# container image at /opt/mssql-tools/bin/sqlcmd (both MS images ship it).
+# Requires: docker, the .NET SDK, and (for the wait loop + schema apply) sqlcmd
+# inside the container at /opt/mssql-tools18/bin/sqlcmd (2022 image; azure-sql-edge
+# ships it at /opt/mssql-tools/bin). Adjust SQLCMD if your image differs.
 #
 set -euo pipefail
 
@@ -55,8 +56,8 @@ docker run -d \
 echo ">> Waiting for SQL Server to accept connections..."
 # Increase retries to handle longer initialization; test login with sqlcmd inside container
 for i in $(seq 1 120); do
-  if docker exec "${CONTAINER}" /opt/mssql-tools/bin/sqlcmd \
-        -S localhost -U sa -P "${SA_PASSWORD}" -Q "SELECT 1" >/dev/null 2>&1; then
+  if docker exec "${CONTAINER}" /opt/mssql-tools18/bin/sqlcmd \
+        -S localhost -U sa -P "${SA_PASSWORD}" -Q "SELECT 1" -C >/dev/null 2>&1; then
     echo ">> SQL Server is up (after ${i} attempts)"
     break
   fi
@@ -68,13 +69,18 @@ for i in $(seq 1 120); do
   sleep 5
 done
 
-# ---- 3. Apply schema + seed (idempotent) -----------------------------------
-echo ">> Applying schema + seed from ${SCHEMA}"
-docker cp "${SCHEMA}" "${CONTAINER}:/schema.sql"
-docker exec "${CONTAINER}" /opt/mssql-tools/bin/sqlcmd \
-  -S localhost -U sa -P "${SA_PASSWORD}" -i /schema.sql
+# ---- 3. Ensure the target database exists (schema script does NOT create it) --
+echo ">> Ensuring database ErpSaas exists"
+docker exec -i "${CONTAINER}" /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "${SA_PASSWORD}" -C -Q "IF DB_ID(N'ErpSaas') IS NULL CREATE DATABASE [ErpSaas];"
 
-# ---- 4. Run the integration tests ------------------------------------------
+# ---- 4. Apply schema + seed (idempotent) into that database ----------------
+echo ">> Applying schema + seed from ${SCHEMA}"
+# Pipe the SQL via stdin to avoid docker cp ownership / sqlcmd file-permission issues.
+docker exec -i "${CONTAINER}" /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "${SA_PASSWORD}" -C -d ErpSaas < "${SCHEMA}"
+
+# ---- 5. Run the integration tests ------------------------------------------
 echo ">> Running integration tests (ERP_SAAS_CONNSTR set)"
 cd "${ROOT}"
 ERP_SAAS_CONNSTR="${CONNSTR}" \
