@@ -94,24 +94,25 @@ Makefile                  Convenience targets (up / down / build / logs)
 ## Run the full stack (Docker)
 
 ```bash
-make up        # starts SQL Server, API (:5173), frontend (:3001)
+make up        # starts SQL Server, API (:5173 container / :5174 host), frontend (:3000 container / :3100 host)
 make logs      # tail all service logs
 make down      # stop and remove containers
 ```
 
 First boot applies `scripts/0001_schema.sql` and seeds ~1,100 demo rows automatically.
-Open http://localhost:3001 and log in (see credentials below).
+Open http://localhost:3100 and log in (see credentials below).
 
-To run pieces manually instead:
+To run pieces manually instead (host ports differ from Docker):
 
 ```bash
 # Backend
 dotnet run --project src/ErpSaaSApi
 # Swagger UI: http://localhost:5173/swagger
 
-# Frontend
+# Frontend (dev server on :3000, not Docker's :3100)
 cd frontend && npm install && npm run dev
-# http://localhost:3001  (proxies /api -> http://localhost:5173/api)
+# http://localhost:3000  (proxies /api - set next.config.js API_PROXY_TARGET to
+# http://localhost:5173 when running outside Docker, else it defaults to http://api:5173)
 ```
 
 ---
