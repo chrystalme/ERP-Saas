@@ -25,6 +25,7 @@ secrets/
 # Test results
 TestResults/
 *.trx
+frontend/coverage/
 
 # Plans
 .hermes/plans/
