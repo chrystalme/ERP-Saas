@@ -811,18 +811,32 @@ export default function LandingPage() {
 
         .lp-brand {
           display: flex;
+          flex-direction: row;
           align-items: center;
-          justify-content: center;
           gap: 10px;
           font-weight: 700;
           font-size: 20px;
           color: var(--fg);
           text-decoration: none;
+          line-height: 1;
         }
 
         .lp-logo {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           color: var(--accent);
           flex-shrink: 0;
+          line-height: 1;
+        }
+
+        .lp-logo svg {
+          display: block;
+        }
+
+        .lp-brand span:not(.lp-logo) {
+          line-height: 1;
+          display: inline-block;
         }
 
         .lp-links {
@@ -1554,14 +1568,16 @@ export default function LandingPage() {
 
         .lp-footer .lp-brand {
           display: flex;
+          flex-direction: row;
           align-items: center;
-          justify-content: center;
+          justify-content: flex-start;
           gap: 10px;
           font-weight: 700;
           font-size: 20px;
           color: var(--fg);
           text-decoration: none;
           margin-bottom: 12px;
+          line-height: 1;
         }
 
         .lp-footer-brand p {

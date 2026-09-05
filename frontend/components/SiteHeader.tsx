@@ -60,15 +60,24 @@ export function SiteHeader() {
 
         .site-brand {
           display: flex;
+          flex-direction: row;
           align-items: center;
           gap: 10px;
           color: #111827;
           font-weight: 700;
           font-size: 18px;
+          line-height: 1;
         }
 
         .site-brand svg {
           color: #2563eb;
+          display: block;
+          flex-shrink: 0;
+        }
+
+        .brand-text {
+          line-height: 1;
+          display: inline-block;
         }
 
         .header-right {

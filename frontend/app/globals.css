@@ -216,19 +216,22 @@ main {
 }
 .site-brand {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
   gap: 12px;
   color: #1f2933;
   font-weight: 700;
   font-size: 20px;
+  line-height: 1;
 }
 .site-brand svg {
   color: #2563eb;
   flex-shrink: 0;
+  display: block;
 }
 .site-brand span {
   line-height: 1;
+  display: inline-block;
 }
 
 .container {

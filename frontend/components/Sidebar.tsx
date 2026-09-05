@@ -216,32 +216,31 @@ export function Sidebar() {
 
   return (
     <>
-      <button
-        className="sidebar-toggle"
-        onClick={() => setCollapsed(!collapsed)}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          {collapsed ? <polyline points="9 18 15 12 9 6" /> : <polyline points="15 18 9 12 15 6" />}
-        </svg>
-      </button>
-
       <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${expandedItems.length > 0 ? "has-expanded" : ""}`}>
         <div className="sidebar-header">
+          <div className="sidebar-header-top">
+            <div className="logo" title="ERP SaaS">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M9 9h6v6H9z" />
+              </svg>
+              {!collapsed && <span>ERP SaaS</span>}
+            </div>
+            <button
+              className="sidebar-toggle"
+              onClick={() => setCollapsed(!collapsed)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                {collapsed ? <polyline points="9 18 15 12 9 6" /> : <polyline points="15 18 9 12 15 6" />}
+              </svg>
+            </button>
+          </div>
           {!collapsed && (
-            <>
-              <div className="logo">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path d="M9 9h6v6H9z" />
-                </svg>
-                <span>ERP SaaS</span>
-              </div>
-              <div className="user-info">
-                <span className="username">{user.email || "Unknown"}</span>
-                <button className="logout-btn" onClick={logout}>Logout</button>
-              </div>
-            </>
+            <div className="user-info">
+              <span className="username">{user.email || "Unknown"}</span>
+              <button className="logout-btn" onClick={logout}>Logout</button>
+            </div>
           )}
         </div>
 
@@ -297,24 +296,6 @@ export function Sidebar() {
       </aside>
 
       <style jsx>{`
-        .sidebar-toggle {
-          position: fixed;
-          top: 16px;
-          left: 16px;
-          z-index: 1001;
-          width: 40px;
-          height: 40px;
-          border-radius: 8px;
-          border: 1px solid #e5e7eb;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-          transition: left 0.3s ease;
-        }
-
         .sidebar {
           position: fixed;
           top: 0;
@@ -335,36 +316,78 @@ export function Sidebar() {
         }
 
         .sidebar-header {
-          padding: 20px 16px;
+          padding: 16px;
           border-bottom: 1px solid #e5e7eb;
           display: flex;
           flex-direction: column;
-          gap: 16px;
-          min-height: 120px;
+          gap: 14px;
         }
 
         .sidebar.collapsed .sidebar-header {
-          padding: 16px 12px;
+          padding: 16px 8px;
           align-items: center;
+        }
+
+        .sidebar-header-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+        }
+
+        .sidebar.collapsed .sidebar-header-top {
+          flex-direction: column;
+          gap: 12px;
+          align-items: center;
+          justify-content: center;
         }
 
         .logo {
           display: flex;
+          flex-direction: row;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           color: #1f2933;
         }
 
-        .logo svg { color: #2563eb; }
+        .logo svg {
+          color: #2563eb;
+          display: block;
+          flex-shrink: 0;
+        }
 
         .logo span {
           font-weight: 700;
           font-size: 18px;
+          line-height: 1;
           white-space: nowrap;
           overflow: hidden;
         }
 
-        .sidebar.collapsed .logo span { display: none; }
+        .sidebar.collapsed .logo span {
+          display: none;
+        }
+
+        .sidebar-toggle {
+          width: 32px;
+          height: 32px;
+          border-radius: 6px;
+          border: 1px solid #e5e7eb;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #6b7280;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+          transition: all 0.15s;
+          flex-shrink: 0;
+        }
+
+        .sidebar-toggle:hover {
+          background: #f3f4f6;
+          color: #111827;
+        }
 
         .user-info {
           display: flex;
