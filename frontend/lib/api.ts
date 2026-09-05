@@ -169,12 +169,27 @@ export interface StockLevel {
   averageCost: number;
 }
 
+export interface StockLevelDetail {
+  productId: string;
+  productSku: string;
+  productName: string;
+  unitOfMeasure: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  quantity: number;
+  reorderPoint?: number | null;
+  maxLevel?: number | null;
+  averageCost: number;
+  totalValue: number;
+  status: string;
+}
+
 export interface AdjustStockDto {
   productId: string;
   warehouseId: string;
-  quantityDelta: number;
-  reason: string;
-  unitCost?: number;
+  delta: number;
+  reference?: string;
 }
 
 export interface TransferStockDto {
@@ -182,6 +197,7 @@ export interface TransferStockDto {
   fromWarehouseId: string;
   toWarehouseId: string;
   quantity: number;
+  reference?: string;
 }
 
 export interface Supplier {
@@ -450,14 +466,103 @@ export const financeApi = {
   getMyExpenseClaims: () => api.get<ExpenseClaim[]>("/finance/expense-claims/employee"),
 };
 
+export interface StockMovement {
+  id: string;
+  productId: string;
+  productName: string;
+  productSku: string;
+  fromWarehouseId?: string;
+  fromWarehouseName?: string;
+  toWarehouseId?: string;
+  toWarehouseName?: string;
+  quantity: number;
+  type: string;
+  reference?: string;
+  occurredOn: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  tenantId: string;
+  userId?: string;
+  title: string;
+  message: string;
+  type: string;
+  severity: string;
+  referenceType?: string;
+  referenceId?: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface TrialBalanceRow {
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  debitTotal: number;
+  creditTotal: number;
+  balance: number;
+}
+
+export interface TrialBalanceDto {
+  rows: TrialBalanceRow[];
+  totalDebits: number;
+  totalCredits: number;
+}
+
+export interface BalanceSheetLineItem {
+  accountCode: string;
+  accountName: string;
+  balance: number;
+}
+
+export interface BalanceSheetDto {
+  assets: BalanceSheetLineItem[];
+  liabilities: BalanceSheetLineItem[];
+  equity: BalanceSheetLineItem[];
+  totalAssets: number;
+  totalLiabilities: number;
+  totalEquity: number;
+}
+
+export interface IncomeStatementLineItem {
+  accountCode: string;
+  accountName: string;
+  amount: number;
+}
+
+export interface IncomeStatementDto {
+  revenue: IncomeStatementLineItem[];
+  expenses: IncomeStatementLineItem[];
+  totalRevenue: number;
+  totalExpenses: number;
+  netIncome: number;
+}
+
+export interface AuditLogItem {
+  id: number;
+  tenantId: string;
+  userId?: string;
+  userEmail?: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  oldValues?: string;
+  newValues?: string;
+  ipAddress?: string;
+  timestamp: string;
+}
+
 export const inventoryApi = {
   listProducts: () => api.get<Product[]>("/inventory/products"),
   createProduct: (dto: CreateProductDto) => api.post<Product>("/inventory/products", dto),
   listWarehouses: () => api.get<Warehouse[]>("/inventory/warehouses"),
   createWarehouse: (dto: CreateWarehouseDto) => api.post<Warehouse>("/inventory/warehouses", dto),
-  getStockLevels: () => api.get<StockLevel[]>("/inventory/stock-levels"),
-  adjustStock: (dto: AdjustStockDto) => api.post("/inventory/stock/adjust", dto),
-  transferStock: (dto: TransferStockDto) => api.post("/inventory/stock/transfer", dto),
+  getStockLevels: () => api.get<StockLevelDetail[]>("/inventory/stock-levels"),
+  adjustStock: (dto: AdjustStockDto) => api.post("/inventory/adjust", dto),
+  transferStock: (dto: TransferStockDto) => api.post("/inventory/transfer", dto),
+  getMovements: (startDate?: string, endDate?: string) =>
+    api.get<StockMovement[]>("/reports/stock-movements", { params: { startDate, endDate } }),
 };
 
 export const procurementApi = {
@@ -483,4 +588,32 @@ export const hrApi = {
 
 export const dashboardApi = {
   getSummary: () => api.get<DashboardSummary>("/dashboard/summary"),
+};
+
+export const notificationApi = {
+  list: (limit = 50, unreadOnly = false) =>
+    api.get<NotificationItem[]>("/notifications", { params: { limit, unreadOnly } }),
+  unreadCount: () => api.get<{ count: number }>("/notifications/unread-count"),
+  markRead: (id: string) => api.post(`/notifications/${id}/read`),
+  markAllRead: () => api.post("/notifications/read-all"),
+};
+
+export const reportApi = {
+  trialBalance: (asOfDate?: string) =>
+    api.get<TrialBalanceDto>("/reports/trial-balance", { params: { asOfDate } }),
+  balanceSheet: (asOfDate?: string) =>
+    api.get<BalanceSheetDto>("/reports/balance-sheet", { params: { asOfDate } }),
+  incomeStatement: (startDate?: string, endDate?: string) =>
+    api.get<IncomeStatementDto>("/reports/income-statement", { params: { startDate, endDate } }),
+  stockMovements: (startDate?: string, endDate?: string) =>
+    api.get<StockMovement[]>("/reports/stock-movements", { params: { startDate, endDate } }),
+};
+
+export const auditApi = {
+  recent: (limit = 100) =>
+    api.get<AuditLogItem[]>("/audit/recent", { params: { limit } }),
+  byEntity: (entityType: string, entityId: string) =>
+    api.get<AuditLogItem[]>(`/audit/entity/${entityType}/${entityId}`),
+  byUser: (userId: string, limit = 100) =>
+    api.get<AuditLogItem[]>(`/audit/user/${userId}`, { params: { limit } }),
 };

@@ -2,6 +2,7 @@ import { AuthProvider } from '@/components/AuthProvider';
 import { ReduxProvider } from '@/components/ReduxProvider';
 import { Sidebar } from '@/components/Sidebar';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ToastProvider } from '@/components/Toast';
 import './globals.css';
 
 export const metadata = {
@@ -19,9 +20,11 @@ export default function RootLayout({
       <body>
         <ReduxProvider>
           <AuthProvider>
-            <SiteHeader />
-            <Sidebar />
-            <main>{children}</main>
+            <ToastProvider>
+              <SiteHeader />
+              <Sidebar />
+              <main>{children}</main>
+            </ToastProvider>
           </AuthProvider>
         </ReduxProvider>
       </body>
