@@ -55,7 +55,7 @@ services:
     environment:
       # The Next.js server proxies /api -> the API container on the compose network.
       API_PROXY_TARGET: 'http://api:5173'
-      RECREATE_TOKEN: 'v7'
+      RECREATE_TOKEN: 'v8'
     ports:
       - '3100:3000'
     depends_on:
