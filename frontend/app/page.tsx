@@ -216,24 +216,26 @@ export default function LandingPage() {
       {/* Navigation */}
       <header className={`lp-nav ${scrollY > 20 ? "scrolled" : ""}`}>
         <div className="lp-nav-inner">
-          <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
-            <span className="lp-logo" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
-                <rect
-                  x="4"
-                  y="4"
-                  width="24"
-                  height="24"
-                  rx="6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path d="M10 10h12v12H10z" fill="currentColor" />
-                <path d="M13 13h6v6H13z" fill="#1f2933" />
-              </svg>
-            </span>
-            <span>ERP SaaS</span>
-          </Link>
+          <div className="lp-brand-wrapper">
+            <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
+              <span className="lp-logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
+                  <rect
+                    x="4"
+                    y="4"
+                    width="24"
+                    height="24"
+                    rx="6"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path d="M10 10h12v12H10z" fill="currentColor" />
+                  <path d="M13 13h6v6H13z" fill="#1f2933" />
+                </svg>
+              </span>
+              <span className="lp-brand-text">ERP SaaS</span>
+            </Link>
+          </div>
           <nav className="lp-links" aria-label="Main navigation">
             <a href="/finance">Finance</a>
             <a href="/inventory">Inventory</a>
@@ -621,24 +623,26 @@ export default function LandingPage() {
       <footer className="lp-footer" role="contentinfo">
         <div className="lp-footer-inner">
           <div className="lp-footer-brand">
-            <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
-              <span className="lp-logo" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
-                  <rect
-                    x="4"
-                    y="4"
-                    width="24"
-                    height="24"
-                    rx="6"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <path d="M10 10h12v12H10z" fill="currentColor" />
-                  <path d="M13 13h6v6H13z" fill="#1f2933" />
-                </svg>
-              </span>
-              <span>ERP SaaS</span>
-            </Link>
+            <div className="lp-brand-wrapper">
+              <Link href="/" className="lp-brand" aria-label="ERP SaaS Home">
+                <span className="lp-logo" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" width="32" height="32">
+                    <rect
+                      x="4"
+                      y="4"
+                      width="24"
+                      height="24"
+                      rx="6"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+                    <path d="M10 10h12v12H10z" fill="currentColor" />
+                    <path d="M13 13h6v6H13z" fill="#1f2933" />
+                  </svg>
+                </span>
+                <span className="lp-brand-text">ERP SaaS</span>
+              </Link>
+            </div>
             <p>
               Unified operations platform for finance, inventory, procurement,
               and HR.
@@ -809,15 +813,20 @@ export default function LandingPage() {
           gap: 32px;
         }
 
-        .lp-brand {
+        .lp-brand-wrapper {
           display: flex;
+          align-items: center;
+          height: 100%;
+        }
+
+        .lp-brand {
+          display: inline-flex;
           flex-direction: row;
           align-items: center;
           gap: 10px;
-          font-weight: 700;
-          font-size: 20px;
-          color: var(--fg);
           text-decoration: none;
+          color: var(--fg);
+          height: auto;
           line-height: 1;
         }
 
@@ -827,16 +836,23 @@ export default function LandingPage() {
           justify-content: center;
           color: var(--accent);
           flex-shrink: 0;
-          line-height: 1;
+          line-height: 0;
+          vertical-align: middle;
         }
 
         .lp-logo svg {
           display: block;
         }
 
-        .lp-brand span:not(.lp-logo) {
+        .lp-brand-text {
+          font-weight: 700;
+          font-size: 20px;
           line-height: 1;
-          display: inline-block;
+          display: inline-flex;
+          align-items: center;
+          color: var(--fg);
+          letter-spacing: -0.01em;
+          vertical-align: middle;
         }
 
         .lp-links {
@@ -1566,17 +1582,19 @@ export default function LandingPage() {
           max-width: 320px;
         }
 
-        .lp-footer .lp-brand {
+        .lp-footer .lp-brand-wrapper {
           display: flex;
+          align-items: center;
+          margin-bottom: 12px;
+        }
+
+        .lp-footer .lp-brand {
+          display: inline-flex;
           flex-direction: row;
           align-items: center;
-          justify-content: flex-start;
           gap: 10px;
-          font-weight: 700;
-          font-size: 20px;
-          color: var(--fg);
           text-decoration: none;
-          margin-bottom: 12px;
+          color: var(--fg);
           line-height: 1;
         }
 
