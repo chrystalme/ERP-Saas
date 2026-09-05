@@ -84,12 +84,27 @@ const HR_ICON = (
   </svg>
 );
 
+const REPORT_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="16" y1="13" x2="8" y2="13" />
+    <line x1="16" y1="17" x2="8" y2="17" />
+  </svg>
+);
+
+const AUDIT_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+  </svg>
+);
+
 const ALL_ITEMS: NavItem[] = [
   {
     kind: "link",
     label: "Dashboard",
     href: "/dashboard",
-    roles: ["Admin", "SuperAdmin"],
+    roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager", "HRAdmin"],
     icon: DASHBOARD_ICON,
   },
   {
@@ -98,17 +113,22 @@ const ALL_ITEMS: NavItem[] = [
     roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee"],
     icon: FINANCE_ICON,
     children: [
-      { label: "Chart of Accounts", href: "/finance?tab=accounts", roles: ["Admin", "FinanceAdmin"] },
-      { label: "Journal Entries", href: "/finance?tab=journal-entries", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
-      { label: "Expense Claims", href: "/finance?tab=expense-claims", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee"] },
+      { label: "Chart of Accounts", href: "/finance/accounts", roles: ["Admin", "FinanceAdmin"] },
+      { label: "Journal Entries", href: "/finance/journal-entries", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
+      { label: "Expense Claims", href: "/finance/expense-claims", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer", "Employee"] },
     ],
   },
   {
-    kind: "link",
+    kind: "group",
     label: "Inventory",
-    href: "/inventory",
-    roles: ["Admin", "SuperAdmin"],
+    roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager"],
     icon: INVENTORY_ICON,
+    children: [
+      { label: "Products", href: "/inventory/products", roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager"] },
+      { label: "Warehouses", href: "/inventory/warehouses", roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager"] },
+      { label: "Stock Levels", href: "/inventory/stock-levels", roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager"] },
+      { label: "Stock Movements (+/-)", href: "/inventory/movements", roles: ["Admin", "SuperAdmin", "FinanceAdmin", "ProcurementManager"] },
+    ],
   },
   {
     kind: "group",
@@ -116,9 +136,9 @@ const ALL_ITEMS: NavItem[] = [
     roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"],
     icon: PROCUREMENT_ICON,
     children: [
-      { label: "Suppliers", href: "/procurement?tab=suppliers", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
-      { label: "Purchase Orders", href: "/procurement?tab=purchase-orders", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
-      { label: "Supplier Categories", href: "/procurement?tab=supplier-categories", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
+      { label: "Suppliers", href: "/procurement/suppliers", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
+      { label: "Purchase Orders", href: "/procurement/purchase-orders", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
+      { label: "Categories", href: "/procurement/categories", roles: ["Admin", "ProcurementManager", "ProcurementApprover", "ProcurementViewer"] },
     ],
   },
   {
@@ -127,10 +147,28 @@ const ALL_ITEMS: NavItem[] = [
     roles: ["Admin", "HRAdmin", "HRViewer", "Employee"],
     icon: HR_ICON,
     children: [
-      { label: "Employees", href: "/hr?tab=employees", roles: ["Admin", "HRAdmin", "HRViewer"] },
-      { label: "Departments", href: "/hr?tab=departments", roles: ["Admin", "HRAdmin", "HRViewer"] },
-      { label: "Leave Requests", href: "/hr?tab=leave-requests", roles: ["Admin", "HRAdmin", "HRViewer", "Employee"] },
+      { label: "Employees", href: "/hr/employees", roles: ["Admin", "HRAdmin", "HRViewer"] },
+      { label: "Departments", href: "/hr/departments", roles: ["Admin", "HRAdmin", "HRViewer"] },
+      { label: "Leave Requests", href: "/hr/leave-requests", roles: ["Admin", "HRAdmin", "HRViewer", "Employee"] },
     ],
+  },
+  {
+    kind: "group",
+    label: "Reports",
+    roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"],
+    icon: REPORT_ICON,
+    children: [
+      { label: "Trial Balance", href: "/reports/trial-balance", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
+      { label: "Balance Sheet", href: "/reports/balance-sheet", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
+      { label: "Income Statement", href: "/reports/income-statement", roles: ["Admin", "FinanceAdmin", "FinanceApprover", "FinanceViewer"] },
+    ],
+  },
+  {
+    kind: "link",
+    label: "Audit Trail",
+    href: "/audit",
+    roles: ["Admin", "FinanceAdmin"],
+    icon: AUDIT_ICON,
   },
 ];
 
