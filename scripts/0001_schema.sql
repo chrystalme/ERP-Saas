@@ -320,3 +320,37 @@ IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'KycProfiles' AND schema_id
         CONSTRAINT UQ_Kyc_Tenant UNIQUE (TenantId)
     )');
 GO
+
+-- ============ AUDIT LOG ============
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'AuditLog' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.AuditLog (
+    Id          BIGINT IDENTITY PRIMARY KEY,
+    TenantId    UNIQUEIDENTIFIER NOT NULL,
+    UserId      UNIQUEIDENTIFIER NULL,
+    UserEmail   NVARCHAR(255) NULL,
+    Action      NVARCHAR(50)  NOT NULL,
+    EntityType  NVARCHAR(100) NOT NULL,
+    EntityId    NVARCHAR(100) NOT NULL,
+    OldValues   NVARCHAR(MAX) NULL,
+    NewValues   NVARCHAR(MAX) NULL,
+    IpAddress   NVARCHAR(45)  NULL,
+    Timestamp   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+-- ============ NOTIFICATIONS ============
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Notifications' AND schema_id = SCHEMA_ID('erp'))
+CREATE TABLE erp.Notifications (
+    Id              UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId        UNIQUEIDENTIFIER NOT NULL,
+    UserId          UNIQUEIDENTIFIER NULL,
+    Title           NVARCHAR(200)    NOT NULL,
+    Message         NVARCHAR(MAX)    NOT NULL,
+    Type            NVARCHAR(50)     NOT NULL,
+    Severity        NVARCHAR(20)     NOT NULL DEFAULT 'Info',
+    ReferenceType   NVARCHAR(100)    NULL,
+    ReferenceId     NVARCHAR(100)    NULL,
+    IsRead          BIT NOT NULL DEFAULT 0,
+    CreatedAt       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO

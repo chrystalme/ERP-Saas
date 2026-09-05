@@ -103,6 +103,9 @@ public class InventoryService
     public async Task<IReadOnlyList<Warehouse>> ListWarehousesAsync(Guid tenantId, CancellationToken ct = default)
         => await _warehouses.GetAllAsync(tenantId, ct);
 
+    public async Task<IReadOnlyList<StockLevelDetailDto>> ListStockLevelsAsync(Guid tenantId, CancellationToken ct = default)
+        => await _stock.GetWithDetailsAsync(tenantId, ct);
+
     // Dashboard methods
     public async Task<InventoryDashboardDto> GetDashboardAsync(Guid tenantId, CancellationToken ct = default)
     {

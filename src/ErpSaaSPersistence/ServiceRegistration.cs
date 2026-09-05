@@ -1,12 +1,19 @@
+using ErpSaaSApplication.Audit;
 using ErpSaaSApplication.Finance;
 using ErpSaaSApplication.Hr;
 using ErpSaaSApplication.Inventory;
+using ErpSaaSApplication.Notifications;
 using ErpSaaSApplication.Procurement;
+using ErpSaaSPersistence.Reports;
+using ErpSaaSDomain.Audit;
+using ErpSaaSDomain.Notifications;
+using ErpSaaSPersistence.Audit;
 using ErpSaaSPersistence.Auth;
 using ErpSaaSPersistence.Finance;
 using ErpSaaSPersistence.Hr;
 using ErpSaaSPersistence.InMemory;
 using ErpSaaSPersistence.Inventory;
+using ErpSaaSPersistence.Notifications;
 using ErpSaaSPersistence.Procurement;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +67,9 @@ public static class ServiceRegistration
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<IPayrollRunRepository, PayrollRunRepository>();
+        // Notifications & Audit
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 
         // Application Services
         services.AddScoped<FinanceService>();
@@ -67,7 +77,11 @@ public static class ServiceRegistration
         services.AddScoped<ProcurementService>();
         services.AddScoped<HrService>();
         services.AddScoped<ExpenseClaimService>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<AuditService>();
+        services.AddScoped<ReportService>();
 
         return services;
     }
 }
+

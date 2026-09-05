@@ -82,6 +82,10 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GetStock([FromQuery] Guid productId, [FromQuery] Guid warehouseId, CancellationToken ct)
         => Ok(new { productId, warehouseId, quantity = await _inventory.GetStockAsync(TenantId, productId, warehouseId, ct) });
 
+    [HttpGet("stock-levels")]
+    public async Task<IActionResult> GetStockLevels(CancellationToken ct)
+        => Ok(await _inventory.ListStockLevelsAsync(TenantId, ct));
+
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboard(CancellationToken ct)
         => Ok(await _inventory.GetDashboardAsync(TenantId, ct));

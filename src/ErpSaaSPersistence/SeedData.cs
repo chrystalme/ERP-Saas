@@ -347,6 +347,12 @@ public static class SeedData
                 }
             }
         }
+
+        // ---- 13. Notifications (lifecycle observable) ----
+        await SeedNotifications(dbFactory, t, now, ct);
+
+        // ---- 14. Audit Log (lifecycle observable) ----
+        await SeedAuditLog(dbFactory, t, now, ct);
     }
 
     private static string LeaveReason(Random rnd) =>
@@ -495,5 +501,73 @@ public static class SeedData
                 role = "Admin",
                 employeeId = (Guid?)null
             });
+    }
+
+    private static async Task SeedNotifications(IDbConnectionFactory db, Guid tenantId, DateTime now, CancellationToken ct)
+    {
+        await using var conn = await db.CreateConnectionAsync(ct);
+        var existing = await conn.QueryFirstOrDefaultAsync<int>(
+            "SELECT COUNT(*) FROM erp.Notifications WHERE TenantId = @t", new { t = tenantId });
+        if (existing > 0) return;
+
+        var notifications = new[]
+        {
+            (title: "Low Stock Alert", msg: "SKU-0012 (Premium Tool 12) is below reorder point. Current: 5, Reorder: 10", type: "StockAlert", severity: "Warning", daysAgo: 1),
+            (title: "Low Stock Alert", msg: "SKU-0045 (Industrial Gadget 45) is below reorder point. Current: 3, Reorder: 15", type: "StockAlert", severity: "Warning", daysAgo: 1),
+            (title: "Out of Stock", msg: "SKU-0078 (Smart Component 78) is completely out of stock in East Warehouse", type: "StockAlert", severity: "Critical", daysAgo: 0),
+            (title: "Expense Claim Approved", msg: "Expense claim EXP-202603-0001 for $450.00 has been approved", type: "Approval", severity: "Info", daysAgo: 2),
+            (title: "Purchase Order Received", msg: "PO-202608-0150 from Acme Supplies received at East Warehouse", type: "Procurement", severity: "Info", daysAgo: 3),
+            (title: "Leave Request Pending", msg: "New leave request from James Smith requires approval", type: "HR", severity: "Info", daysAgo: 0),
+            (title: "Invoice Overdue", msg: "Invoice INV-2026-0042 is 30 days overdue. Amount: $12,500.00", type: "Financial", severity: "Warning", daysAgo: 5),
+            (title: "Payroll Completed", msg: "August 2026 payroll run completed. 80 employees paid. Total: $472,000.00", type: "Financial", severity: "Info", daysAgo: 4),
+            (title: "New Employee Onboarded", msg: "Emily Roberts has been added to the Engineering department", type: "HR", severity: "Info", daysAgo: 7),
+            (title: "Supplier Added", msg: "New supplier 'Quantum Parts Ltd' added to the procurement system", type: "Procurement", severity: "Info", daysAgo: 6),
+            (title: "Stock Transfer Complete", msg: "50 units of SKU-0003 transferred from East to West Warehouse", type: "StockAlert", severity: "Info", daysAgo: 2),
+            (title: "Budget Threshold Warning", msg: "Marketing Expense has reached 85% of monthly budget allocation", type: "Financial", severity: "Warning", daysAgo: 1),
+        };
+
+        foreach (var n in notifications)
+        {
+            await conn.ExecuteAsync(
+                @"INSERT INTO erp.Notifications (Id, TenantId, UserId, Title, Message, Type, Severity, IsRead, CreatedAt)
+                  VALUES (NEWID(), @tenantId, NULL, @title, @msg, @type, @severity, @isRead, @createdAt)",
+                new { tenantId, title = n.title, msg = n.msg, type = n.type, severity = n.severity,
+                      isRead = n.daysAgo > 3, createdAt = now.AddDays(-n.daysAgo) });
+        }
+    }
+
+    private static async Task SeedAuditLog(IDbConnectionFactory db, Guid tenantId, DateTime now, CancellationToken ct)
+    {
+        await using var conn = await db.CreateConnectionAsync(ct);
+        var existing = await conn.QueryFirstOrDefaultAsync<int>(
+            "SELECT COUNT(*) FROM erp.AuditLog WHERE TenantId = @t", new { t = tenantId });
+        if (existing > 0) return;
+
+        var entries = new[]
+        {
+            (action: "Login", entity: "User", entityId: "finance@erp.test", email: "finance@erp.test", daysAgo: 0, newVals: "{\"ip\":\"192.168.1.10\"}"),
+            (action: "Create", entity: "Account", entityId: "1000", email: "admin@erp.test", daysAgo: 30, newVals: "{\"code\":\"1000\",\"name\":\"Cash\",\"type\":\"Asset\"}"),
+            (action: "Create", entity: "PurchaseOrder", entityId: "PO-202608-0001", email: "procurement@erp.test", daysAgo: 15, newVals: "{\"supplier\":\"Acme Supplies\",\"total\":5200.00}"),
+            (action: "Approve", entity: "PurchaseOrder", entityId: "PO-202608-0001", email: "admin@erp.test", daysAgo: 14, newVals: "{\"status\":\"Approved\"}"),
+            (action: "Receive", entity: "PurchaseOrder", entityId: "PO-202608-0001", email: "procurement@erp.test", daysAgo: 10, newVals: "{\"status\":\"Received\",\"warehouse\":\"East Warehouse\"}"),
+            (action: "Create", entity: "Employee", entityId: "EMP-0081", email: "admin@erp.test", daysAgo: 7, newVals: "{\"name\":\"Emily Roberts\",\"department\":\"Engineering\"}"),
+            (action: "Submit", entity: "ExpenseClaim", entityId: "EXP-202608-0001", email: "employee@erp.test", daysAgo: 5, newVals: "{\"amount\":450.00,\"description\":\"Client dinner\"}"),
+            (action: "Approve", entity: "ExpenseClaim", entityId: "EXP-202608-0001", email: "finance@erp.test", daysAgo: 4, newVals: "{\"status\":\"Approved\"}"),
+            (action: "Pay", entity: "ExpenseClaim", entityId: "EXP-202608-0001", email: "finance@erp.test", daysAgo: 3, newVals: "{\"status\":\"Paid\"}"),
+            (action: "Adjust", entity: "StockLevel", entityId: "SKU-0012", email: "admin@erp.test", daysAgo: 2, newVals: "{\"quantity\":-20,\"reason\":\"Damaged goods\"}"),
+            (action: "Transfer", entity: "StockLevel", entityId: "SKU-0003", email: "admin@erp.test", daysAgo: 2, newVals: "{\"from\":\"East Warehouse\",\"to\":\"West Warehouse\",\"quantity\":50}"),
+            (action: "Create", entity: "LeaveRequest", entityId: "LR-0121", email: "employee@erp.test", daysAgo: 1, newVals: "{\"type\":\"Vacation\",\"days\":5}"),
+            (action: "RunPayroll", entity: "PayrollRun", entityId: "PR-202608", email: "finance@erp.test", daysAgo: 4, newVals: "{\"month\":8,\"year\":2026,\"employees\":80,\"total\":472000.00}"),
+            (action: "Login", entity: "User", entityId: "admin@erp.test", email: "admin@erp.test", daysAgo: 0, newVals: "{\"ip\":\"192.168.1.1\"}"),
+        };
+
+        foreach (var e in entries)
+        {
+            await conn.ExecuteAsync(
+                @"INSERT INTO erp.AuditLog (TenantId, UserId, UserEmail, Action, EntityType, EntityId, OldValues, NewValues, Timestamp)
+                  VALUES (@tenantId, NULL, @email, @action, @entity, @entityId, NULL, @newVals, @ts)",
+                new { tenantId, email = e.email, action = e.action, entity = e.entity,
+                      entityId = e.entityId, newVals = e.newVals, ts = now.AddDays(-e.daysAgo) });
+        }
     }
 }
