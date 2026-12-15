@@ -20,7 +20,7 @@ ps:
 # Stop, clear all ERP tables (idempotent), restart API so it reseeds.
 reset-db:
 	docker compose stop api
-	docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "REPLACE_WITH_LOCAL_SA_PASSWORD" -C -d ErpSaas -i /dev/stdin < scripts/clear-tables.sql || true
+	docker compose exec -T sqlserver /bin/sh -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -d ErpSaas -i /dev/stdin' < scripts/clear-tables.sql || true
 	docker compose start api
 
 .PHONY: up down logs ps reset-db

@@ -20,13 +20,22 @@ IMAGE="${IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}"
 CONTAINER="erp-saas-sql"
 # Host port to bind to (container always listens on 1433)
 PORT="1435"
-# SA password used by the container and by the integration tests (matches appsettings.json)
-SA_PASSWORD="REPLACE_WITH_LOCAL_SA_PASSWORD"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Load local credentials from .env when present (see .env.example).
+if [ -f "${ROOT}/.env" ]; then
+  set -a
+  . "${ROOT}/.env"
+  set +a
+fi
+SA_PASSWORD="${MSSQL_SA_PASSWORD:-}"
+if [ -z "${SA_PASSWORD}" ]; then
+  echo "!! MSSQL_SA_PASSWORD is not set. Copy .env.example to .env and set it." >&2
+  exit 1
+fi
 
 # Connection string exposed to the tests when the script runs
 CONNSTR="Server=localhost,${PORT};Database=ErpSaas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;"
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCHEMA="${ROOT}/scripts/0001_schema.sql"
 
 echo ">> Using image: ${IMAGE}"

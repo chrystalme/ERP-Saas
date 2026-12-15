@@ -59,6 +59,10 @@ frontend/.next/static/**
 
 # Local env files
 **/.env*.local
+.env
+.env.*
+**/appsettings.Local.json
+token.txt
 
 # Vercel
 **/.vercel

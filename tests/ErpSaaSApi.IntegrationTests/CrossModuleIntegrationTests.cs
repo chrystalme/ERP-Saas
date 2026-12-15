@@ -35,7 +35,7 @@ public class CrossModuleIntegrationTests : IAsyncLifetime
     public CrossModuleIntegrationTests()
     {
         var conn = Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR")
-            ?? "Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;";
+            ?? throw new InvalidOperationException("Set ERP_SAAS_CONNSTR to run integration tests (see README).");
         _db = new SqlConnectionFactory(conn);
         _finance = new FinanceService(
             new AccountRepository(_db),

@@ -17,6 +17,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+// Optional local-only overrides (gitignored). Copy appsettings.Local.example.json to appsettings.Local.json.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Listen on all interfaces at 5173, and also 8080 for ASP.NET Core images that inject ASPNETCORE_HTTP_PORTS.
 var listenUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS")
@@ -26,6 +28,11 @@ builder.WebHost.UseUrls(listenUrls);
 
 // Strongly-typed config
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.Section).Get<JwtSettings>()!;
+if (string.IsNullOrWhiteSpace(jwtSettings.Key) || jwtSettings.Key.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key must be configured with at least 32 characters. Set Jwt__Key or add appsettings.Local.json (see appsettings.Local.example.json).");
+}
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddSingleton<JwtService>();
 
@@ -43,8 +50,11 @@ builder.Services.AddCors(options =>
 });
 
 // Persistence (Dapper) + application services
-var connString = builder.Configuration.GetConnectionString("SqlServer")
-    ?? Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR");
+var connString = builder.Configuration.GetConnectionString("SqlServer");
+if (string.IsNullOrWhiteSpace(connString))
+{
+    connString = Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR");
+}
 if (string.IsNullOrWhiteSpace(connString))
 {
     throw new InvalidOperationException("A SQL Server connection string is required. Set ConnectionStrings__SqlServer or ERP_SAAS_CONNSTR.");

@@ -94,6 +94,7 @@ Makefile                  Convenience targets (up / down / build / logs)
 ## Run the full stack (Docker)
 
 ```bash
+cp .env.example .env   # then set local-only MSSQL_SA_PASSWORD and JWT_KEY in .env
 make up        # starts SQL Server, API (:5173 container / :5174 host), frontend (:3000 container / :3100 host)
 make logs      # tail all service logs
 make down      # stop and remove containers
@@ -105,7 +106,8 @@ Open http://localhost:3100 and log in (see credentials below).
 To run pieces manually instead (host ports differ from Docker):
 
 ```bash
-# Backend
+# Backend - copy the local settings template and fill in your local values
+cp src/ErpSaaSApi/appsettings.Local.example.json src/ErpSaaSApi/appsettings.Local.json
 dotnet run --project src/ErpSaaSApi
 # Swagger UI: http://localhost:5173/swagger
 
@@ -147,9 +149,17 @@ dotnet test tests/ErpSaaSApplication.Tests
 
 Integration tests (require a running SQL Server):
 ```bash
-export ERP_SAAS_CONNSTR="Server=localhost,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;"
+export ERP_SAAS_CONNSTR="Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=<your-local-sa-password>;TrustServerCertificate=True;"
 dotnet test tests/ErpSaaSApi.IntegrationTests
 ```
+
+---
+
+## Secrets
+No credentials are committed. Local secrets live in `.env` (Docker Compose) or
+`appsettings.Local.json` (`dotnet run`); both are gitignored. Copy the matching `.example`
+files and use your own local-only values. The seeded login accounts listed above are demo
+data for local development only.
 
 ---
 

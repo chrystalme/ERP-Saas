@@ -34,7 +34,7 @@ Backend:
 ```bash
 dotnet run --project src/ErpSaaSApi          # needs a connection string (see Pitfalls)
 dotnet test tests/ErpSaaSApplication.Tests   # unit tests, no DB
-ERP_SAAS_CONNSTR="Server=localhost,1433;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;" \
+ERP_SAAS_CONNSTR="Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=<your-local-sa-password>;TrustServerCertificate=True;" \
   dotnet test tests/ErpSaaSApi.IntegrationTests
 ./scripts/run-sqlserver-local.sh             # spins up SQL Server, applies schema+seed, runs integration tests
 ```
@@ -49,7 +49,7 @@ npm run lint
 
 ## Configuration
 
-- API connection string: env `ConnectionStrings__SqlServer` or `ERP_SAAS_CONNSTR` (Program.cs throws if neither is set). JWT settings live under the `Jwt` config section (`Jwt__Key`, `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpiryMinutes`).
+- API connection string: env `ConnectionStrings__SqlServer` or `ERP_SAAS_CONNSTR`; local dev can use gitignored `src/ErpSaaSApi/appsettings.Local.json` (template: `appsettings.Local.example.json`). JWT settings live under the `Jwt` config section (`Jwt__Key`, `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpiryMinutes`); `Jwt__Key` must be at least 32 chars and Program.cs throws if missing. Docker Compose reads `MSSQL_SA_PASSWORD` and `JWT_KEY` from a gitignored `.env` (template: `.env.example`).
 - Frontend API proxy target: `API_PROXY_TARGET` env (next.config.js rewrite of `/api/:path*`; compose sets `http://api:5173`, default fallback is the same).
 - On startup the API applies `scripts/0001_schema.sql` and seeds demo data (~1,100 rows, 4 demo users incl. finance@erp.test / Finance123!). Path is resolved as `ContentRootPath/../../scripts/` — Dockerfile.api copies `scripts/` to `/scripts/` for this.
 
@@ -68,4 +68,4 @@ npm run lint
 - Running integration tests requires SQL Server on localhost:1433 (compose maps 1435→1433, so use `scripts/run-sqlserver-local.sh` or adjust the connstr port).
 - `frontend/jest.config.js` uses `setupFilesAfterSetup`, which is not a real Jest key (the valid one is `setupFilesAfterEnv`) — `jest.setup.ts` is effectively not loaded by that entry.
 - `frontend/coverage/` is committed; regenerate rather than hand-editing.
-- `make reset-db` wipes all ERP tables using the SA password embedded in the Makefile — dev only.
+- `make reset-db` wipes all ERP tables using the container's `MSSQL_SA_PASSWORD` from `.env` — dev only.

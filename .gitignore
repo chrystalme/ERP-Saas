@@ -14,8 +14,13 @@ npm-debug.log*
 
 # Secrets / local config
 *.env
+.env
+.env.*
+!.env.example
 appsettings.Local.json
 secrets/
+token.txt
+*.log
 
 # IDE
 .idea/

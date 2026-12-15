@@ -15,7 +15,7 @@ namespace ErpSaaSApi.IntegrationTests;
 public class ExpenseClaimIntegrationTests : IAsyncLifetime
 {
     private readonly string _conn = Environment.GetEnvironmentVariable("ERP_SAAS_CONNSTR")
-        ?? "Server=localhost,1435;Database=ErpSaas;User Id=sa;Password=REPLACE_WITH_LOCAL_SA_PASSWORD;TrustServerCertificate=True;";
+        ?? throw new InvalidOperationException("Set ERP_SAAS_CONNSTR to run integration tests (see README).");
 
     public Task InitializeAsync() => Task.CompletedTask;
     public Task DisposeAsync() => Task.CompletedTask;
